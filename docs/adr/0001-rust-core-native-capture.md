@@ -17,7 +17,7 @@ The same library can later run in the browser extension and inside native iPhone
 
 ## To check early
 
-- Tauri's global hotkey did not support Wayland when last checked. We may need to call the desktop portal directly.
+- Tauri's global hotkey does not support Wayland. Checked: we call the desktop portal directly ([5](0005-record-on-wayland-through-the-desktop-portal.md)).
 - Click and accessibility data need an extra permission on macOS. The first version works without them, from pixels and speech.
 
 Limits that matter for later apps: Android asks for consent before every recording, and iPhone recording extensions are reported to get about 50 MB of memory.
