@@ -29,6 +29,28 @@ jobs:
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
 
+  desktop:
+    # An older system, so that the packages also run on newer ones.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - run: >
+          sudo apt-get update && sudo apt-get install -y ffmpeg libclang-dev libwebkit2gtk-4.1-dev
+          libpipewire-0.3-dev libayatana-appindicator3-dev
+      - run: cargo clippy -p lookhere-desktop --all-targets --locked -- -D warnings
+      - run: cargo test -p lookhere-desktop --locked
+      - run: cargo install --locked cargo-deb cargo-generate-rpm
+      - run: cargo deb -p lookhere-desktop --locked
+      - run: cargo generate-rpm -p crates/desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lookhere-desktop
+          path: |
+            target/debian/*.deb
+            target/generate-rpm/*.rpm
+
   benchmark:
     runs-on: ubuntu-latest
     steps:
