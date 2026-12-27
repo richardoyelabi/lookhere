@@ -46,6 +46,7 @@ screencapture -x "$results/3-review.png"
 [ -n "$made" ] || { echo "No bundle was made."; exit 1; }
 cp -R "$(dirname "$made")" "$results/bundle"
 cat "$made"
-for expected in "4471" "ostcode is not valid" "waiting" "receipt" "ighlighted"; do
+for expected in "Order 4471 is waiting" "receipt is there" "Checkout\" became \"Receipt" \
+  "ighlighted by the speaker: \"[^\"]*ostcode is not valid"; do
   grep -qi "$expected" "$made" || { echo "The bundle does not mention: $expected"; exit 1; }
 done

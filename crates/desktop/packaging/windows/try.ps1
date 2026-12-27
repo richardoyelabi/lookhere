@@ -78,6 +78,6 @@ if (-not $made) { throw "No bundle was made." }
 Copy-Item -Recurse $made.Directory "$Results/bundle"
 $bundle = Get-Content -Raw $made.FullName
 $bundle
-foreach ($expected in "4471", "ostcode is not valid", "ighlighted") {
+foreach ($expected in 'Order 4471 is waiting', 'Checkout" became "Receipt', 'ighlighted by the speaker: "[^"]*ostcode is not valid') {
   if ($bundle -notmatch $expected) { throw "The bundle does not mention: $expected" }
 }

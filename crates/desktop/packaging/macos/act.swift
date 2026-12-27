@@ -9,6 +9,13 @@ let pages = [
 
 func wait(_ seconds: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds)) }
 
+func point(_ x: Int) {
+  let at = CGPoint(x: x, y: 280)
+  CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: at, mouseButton: .left)!
+    .post(tap: .cghidEventTap)
+  wait(0.05)
+}
+
 func key(_ code: CGKeyCode, down: Bool) {
   let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)!
   event.flags = [.maskControl, .maskAlternate]
@@ -39,13 +46,14 @@ let (r, h): (CGKeyCode, CGKeyCode) = (15, 4)
 press(r)
 wait(4)
 label.stringValue = pages[1]
+let lookhere = NSWorkspace.shared.runningApplications.first { $0.localizedName == "Lookhere" }
+print("In front: \(NSWorkspace.shared.frontmostApplication?.localizedName ?? "nothing")")
+print("Lookhere is hidden: \(lookhere?.isHidden.description ?? "not found")")
+point(130)
 wait(3)
 key(h, down: true)
 for step in 0..<40 {
-  let at = CGPoint(x: 130 + 10 * step, y: 280)
-  CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: at, mouseButton: .left)!
-    .post(tap: .cghidEventTap)
-  wait(0.05)
+  point(130 + 10 * step)
 }
 key(h, down: false)
 wait(3)
