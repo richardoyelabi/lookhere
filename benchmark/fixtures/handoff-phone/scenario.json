@@ -1,0 +1,30 @@
+{
+  "name": "handoff-phone",
+  "started_at": "2026-12-27T11:07:00Z",
+  "duration": 110,
+  "viewport": [390, 844],
+  "scale": 3,
+  "seconds_per_word": 0.36,
+  "steps": [
+    {"at": 0, "state": {"view": "home"}, "cursor": [0, 0]},
+    {"at": 10, "state": {"view": "home", "sheet": true}, "cursor": [0, 0]},
+    {"at": 20, "state": {"view": "basket"}, "cursor": [0, 0]},
+    {"at": 44, "state": {"view": "basket", "scroll": 260}, "cursor": [0, 0]},
+    {"at": 56, "state": {"view": "basket", "scroll": 260, "error": true}, "cursor": [0, 0]},
+    {"at": 80, "state": {"view": "offline"}, "cursor": [0, 0]}
+  ],
+  "narration": [
+    {"at": 1, "text": "Okay so this is the app on my phone, same account."},
+    {"at": 11, "text": "It asks about notifications every single time I open it."},
+    {"at": 21, "text": "And here's the basket. It's empty of the discount, look, no code, and only two of my three things."},
+    {"at": 45, "text": "If I scroll down there's a checkout button."},
+    {"at": 57, "text": "I tap it and it says try again later. Nothing else."},
+    {"at": 81, "text": "And now it thinks I'm offline, which I'm not. That's the whole story."}
+  ],
+  "moments": [
+    {"id": "notification-prompt", "from": 10, "to": 20, "shows": "Turn on notifications", "region": [20, 300, 370, 560]},
+    {"id": "phone-basket", "from": 20, "to": 44, "shows": "2 items", "region": [0, 60, 390, 844]},
+    {"id": "checkout-fails", "from": 56, "to": 80, "shows": "Try again later", "region": [0, 560, 390, 844]},
+    {"id": "says-offline", "from": 80, "to": 110, "shows": "You are offline", "region": [0, 60, 390, 844]}
+  ]
+}

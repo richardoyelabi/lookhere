@@ -1,6 +1,12 @@
+pub mod bundle;
 pub mod changes;
+pub mod choose;
 pub mod geometry;
 pub mod models;
+pub mod moments;
 pub mod redact;
 pub mod screen_text;
+pub mod speech;
+pub mod take;
 pub mod tokens;
+pub mod video;

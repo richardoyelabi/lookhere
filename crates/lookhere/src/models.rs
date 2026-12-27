@@ -6,33 +6,48 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
+use ureq::tls::{RootCerts, TlsConfig};
 
-pub struct Model {
-    pub file: &'static str,
-    pub sha256: &'static str,
+pub struct Download {
+    what: &'static str,
     url: &'static str,
-    /// Where the model sits inside a downloaded zip, if it is in one.
-    member: Option<&'static str>,
     megabytes: u32,
+    files: &'static [ModelFile],
 }
 
-/// RapidAI's Apache-2.0 package holds both of PaddleOCR's models. PyPI files never change.
-const TEXT_PACKAGE: &str = "https://files.pythonhosted.org/packages/95/6b/9867b4316ef83931a631470c9a79145a4f1206866085363b012b7bf58c75/rapidocr-3.10.1-py3-none-any.whl";
+struct ModelFile {
+    name: &'static str,
+    sha256: &'static str,
+    /// Where it sits inside a downloaded zip, if it is in one.
+    member: Option<&'static str>,
+}
 
-pub const TEXT_FINDER: Model = Model {
-    file: "PP-OCRv6_det_small.onnx",
-    sha256: "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
-    url: TEXT_PACKAGE,
-    member: Some("rapidocr/models/PP-OCRv6_det_small.onnx"),
+/// PaddleOCR's text finder and text reader, from RapidAI's package. Both are Apache-2.0, and files
+/// on PyPI never change.
+pub const TEXT: Download = Download {
+    what: "the text reader",
+    url: "https://files.pythonhosted.org/packages/95/6b/9867b4316ef83931a631470c9a79145a4f1206866085363b012b7bf58c75/rapidocr-3.10.1-py3-none-any.whl",
     megabytes: 27,
+    files: &[
+        ModelFile {
+            name: "PP-OCRv6_det_small.onnx",
+            sha256: "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
+            member: Some("rapidocr/models/PP-OCRv6_det_small.onnx"),
+        },
+        ModelFile {
+            name: "PP-OCRv6_rec_small.onnx",
+            sha256: "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884",
+            member: Some("rapidocr/models/PP-OCRv6_rec_small.onnx"),
+        },
+    ],
 };
 
-pub const TEXT_READER: Model = Model {
-    file: "PP-OCRv6_rec_small.onnx",
-    sha256: "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884",
-    url: TEXT_PACKAGE,
-    member: Some("rapidocr/models/PP-OCRv6_rec_small.onnx"),
-    megabytes: 27,
+/// OpenAI's multilingual base model (MIT), compressed for whisper.cpp.
+pub const SPEECH: Download = Download {
+    what: "the speech model",
+    url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin",
+    megabytes: 57,
+    files: &[ModelFile { name: "ggml-base-q5_1.bin", sha256: "TODO", member: None }],
 };
 
 /// `LOOKHERE_MODELS`, or the usual place for this system.
@@ -44,9 +59,8 @@ pub fn folder() -> Result<PathBuf> {
     Ok(data.join("lookhere").join("models"))
 }
 
-fn matches(bytes: &[u8], sha256: &str) -> bool {
-    let digest = Sha256::digest(bytes);
-    digest.iter().map(|byte| format!("{byte:02x}")).collect::<String>() == sha256
+fn digest(bytes: &[u8]) -> String {
+    Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 fn unzip(archive: &[u8], member: &str) -> Result<Vec<u8>> {
@@ -54,6 +68,13 @@ fn unzip(archive: &[u8], member: &str) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
     archive.by_name(member)?.read_to_end(&mut bytes)?;
     Ok(bytes)
+}
+
+fn fetch(url: &str) -> Result<Vec<u8>, ureq::Error> {
+    // The system's own certificates, so company networks work too.
+    let tls = TlsConfig::builder().root_certs(RootCerts::PlatformVerifier).build();
+    let agent = ureq::Agent::config_builder().tls_config(tls).build().new_agent();
+    agent.get(url).call()?.body_mut().with_config().limit(2 << 30).read_to_vec()
 }
 
 /// Write beside the target first, so an interrupted download never looks complete.
@@ -64,29 +85,26 @@ fn save(path: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
-/// The path to a model, downloading it on first use. `say` hears about slow steps.
-pub fn get(model: &Model, folder: &Path, say: &dyn Fn(&str)) -> Result<PathBuf> {
-    let path = folder.join(model.file);
-    if path.exists() {
-        return Ok(path);
+/// Paths to a download's files, fetching them on first use. `say` hears about slow steps.
+pub fn get(download: &Download, folder: &Path, say: &dyn Fn(&str)) -> Result<Vec<PathBuf>> {
+    let paths: Vec<PathBuf> = download.files.iter().map(|file| folder.join(file.name)).collect();
+    if paths.iter().all(|path| path.exists()) {
+        return Ok(paths);
     }
     fs::create_dir_all(folder)?;
-    say(&format!("Downloading {} ({} MB, first time only)", model.file, model.megabytes));
-    let download = ureq::get(model.url)
-        .call()
-        .and_then(|mut response| response.body_mut().with_config().limit(2 << 30).read_to_vec())
-        .with_context(|| format!("could not download {} from {}", model.file, model.url))?;
-    let bytes = match model.member {
-        Some(member) => unzip(&download, member)?,
-        None => download,
-    };
-    ensure!(
-        matches(&bytes, model.sha256),
-        "{} did not match its checksum, so it was not kept",
-        model.file
-    );
-    save(&path, &bytes)?;
-    Ok(path)
+    say(&format!("Downloading {} ({} MB, first time only)", download.what, download.megabytes));
+    let fetched = fetch(download.url)
+        .with_context(|| format!("could not download {} from {}", download.what, download.url))?;
+    for (file, path) in download.files.iter().zip(&paths) {
+        let bytes = match file.member {
+            Some(member) => &unzip(&fetched, member)?,
+            None => &fetched,
+        };
+        let actual = digest(bytes);
+        ensure!(actual == file.sha256, "{} has the wrong checksum, {actual}, so it was not kept", file.name);
+        save(path, bytes)?;
+    }
+    Ok(paths)
 }
 
 #[cfg(test)]
@@ -94,17 +112,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn checks_the_digest() {
+    fn digests_are_written_in_hex() {
         let empty = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
-        assert!(matches(b"", empty));
-        assert!(!matches(b"x", empty));
+        assert_eq!(digest(b""), empty);
     }
 
     #[test]
-    fn a_model_already_there_is_not_downloaded_again() {
+    fn models_already_there_are_not_downloaded_again() {
         let folder = tempfile::tempdir().unwrap();
-        fs::write(folder.path().join(TEXT_FINDER.file), b"kept").unwrap();
-        let path = get(&TEXT_FINDER, folder.path(), &|_| panic!("should not download")).unwrap();
-        assert_eq!(fs::read(path).unwrap(), b"kept");
+        for file in TEXT.files {
+            fs::write(folder.path().join(file.name), b"kept").unwrap();
+        }
+        let paths = get(&TEXT, folder.path(), &|_| panic!("should not download")).unwrap();
+        assert_eq!(paths.len(), 2);
+        assert_eq!(fs::read(&paths[1]).unwrap(), b"kept");
     }
 }

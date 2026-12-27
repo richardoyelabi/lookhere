@@ -12,7 +12,7 @@ anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 dirs = "6"
 image = { version = "0.25", default-features = false, features = ["png"] }
-jiff = "1"
+jiff = { version = "1", features = ["serde"] }
 regex = "1"
 rten = { version = "0.28", features = ["onnx_format"] }
 rten-tensor = "0.28"

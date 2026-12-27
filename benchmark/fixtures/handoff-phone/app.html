@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Benchmark fixture: the shop's phone app</title>
+<style>
+* { box-sizing: border-box; margin: 0 }
+body { width: 390px; height: 844px; overflow: hidden; font: 16px/1.45 "DejaVu Sans", Arial, sans-serif; color: #22301f; background: #fbfaf6 }
+.status { position: absolute; z-index: 3; left: 0; right: 0; height: 44px; padding: 12px 24px; display: flex; justify-content: space-between; background: #2f5d3a; color: #fff; font-size: 14px }
+.page { position: absolute; top: 44px; left: 0; right: 0; padding: 22px }
+h1 { font-size: 25px; margin-bottom: 16px }
+.card { background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 18px; margin-bottom: 14px; min-height: 120px }
+.sheet { position: absolute; z-index: 2; left: 20px; right: 20px; top: 310px; background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 0 0 900px #0006 }
+.button { background: #2f5d3a; color: #fff; padding: 13px; border-radius: 10px; text-align: center; margin-top: 14px }
+.tabs { position: absolute; bottom: 0; left: 0; right: 0; height: 70px; background: #fff; border-top: 1px solid #ddd; display: flex; justify-content: space-around; padding: 20px; font-size: 13px }
+.err { background: #a3261b; color: #fff; position: absolute; left: 16px; right: 16px; bottom: 86px; border-radius: 10px; padding: 14px }
+</style>
+<div class="status"><span id="clock"></span><span>82%</span></div><div class="page" id="page"></div><div id="over"></div><div class="tabs"><span>Home</span><span>Shop</span><span>Basket</span><span>Me</span></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const views = {
+  home: () => `<h1>Good morning, Robin</h1><div class="card"><b>This week's box</b><p>Leeks, squash, kale and apples</p></div><div class="card"><b>Recipe</b><p>Squash and kale stew</p></div><div class="card"><b>Refer a friend</b><p>Get £10 each</p></div>`,
+  basket: () => `<h1>Basket, 2 items</h1><div class="card"><b>Vegetable box, large</b><p>£28.00</p></div><div class="card"><b>Free range eggs, 12</b><p>£9.00</p></div><div class="card"><b>Delivery</b><p>Choose a slot at checkout</p></div><div class="card"><b>Total £37.00</b><p>No discount code</p><div class="button">Checkout</div></div>`,
+  offline: () => `<h1>You are offline</h1><p>Check your connection and pull down to refresh.</p>`,
+};
+let ticks = 0;
+window.apply = (s) => {
+  $("clock").textContent = `12:0${7 + (ticks++ > 3 ? 1 : 0)}`;
+  $("page").innerHTML = views[s.view](s);
+  $("page").style.marginTop = -(s.scroll || 0) + "px";
+  $("over").innerHTML = (s.sheet ? `<div class="sheet"><b>Turn on notifications?</b><p>We'll tell you when your box is on its way.</p><div class="button">Allow</div><p style="text-align:center;margin-top:12px">Not now</p></div>` : "") + (s.error ? `<div class="err">Try again later.</div>` : "");
+};
+</script>

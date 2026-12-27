@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Benchmark fixture: a shop's website</title>
+<style>
+* { box-sizing: border-box; margin: 0 }
+body { width: 1440px; height: 900px; overflow: hidden; font: 15px/1.5 "DejaVu Sans", Arial, sans-serif; color: #22301f; background: #fbfaf6 }
+.bar { height: 34px; background: #e6e6e2; padding: 6px 16px; font-size: 13px }
+.top { height: 58px; background: #2f5d3a; color: #fff; padding: 16px 40px; display: flex; gap: 40px }
+main { padding: 34px 60px }
+h1 { font-size: 28px; margin-bottom: 18px }
+.item { display: flex; justify-content: space-between; width: 740px; padding: 18px 0; border-bottom: 1px solid #ddd }
+.sum { position: absolute; left: 900px; top: 160px; width: 480px; background: #fff; border: 1px solid #d5d5cc; padding: 24px; height: 400px }
+.box { display: inline-block; border: 1px solid #999; padding: 7px 12px; width: 180px; min-height: 38px }
+.button { display: inline-block; background: #2f5d3a; color: #fff; padding: 8px 20px; border-radius: 4px }
+.slot { border: 1px solid #bbb; padding: 14px 20px; width: 620px; margin-bottom: 10px }
+.picked { border: 2px solid #2f5d3a; background: #eaf3ea }
+.note { color: #2f5d3a } .err { color: #a3261b }
+#cursor { position: absolute; z-index: 9; width: 0; height: 0; border-left: 12px solid #000; border-bottom: 15px solid transparent; filter: drop-shadow(0 0 1px #fff) }
+</style>
+<div class="bar" id="url"></div><div class="top"><b>Greenbox</b><span>Shop</span><span>Recipes</span><span>Basket</span><span style="margin-left:auto">Account</span></div>
+<main id="main"></main><div id="cursor"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const views = {
+  basket: (s) => `<h1>Your basket</h1>${[["Vegetable box, large", "£28.00"], ["Free range eggs, 12", "£9.00"], ["Olive oil, 1 litre", "£27.00"]].map(([a, b]) => `<div class="item"><span>${a}</span><span>${b}</span></div>`).join("")}
+    <div class="sum"><p>Subtotal £64.00</p><p>Delivery free</p><br><p>Discount code</p><p><span class="box">${s.code || ""}</span> <span class="button">Apply</span></p><p class="note">${s.applied ? "SPRING10 applied. You saved £6.40" : "&nbsp;"}</p><br><h1>Total £64.00</h1><span class="button">Continue to delivery</span></div>`,
+  delivery: (s) => `<h1>Choose a delivery slot</h1>${["Tomorrow 8-10", "Tomorrow 12-2", "Friday 8-10", "Friday 4-6"].map((t) => `<div class="slot ${s.slot === t ? "picked" : ""}">${t}</div>`).join("")}<br><span class="button">Continue to payment</span><p class="err" style="margin-top:14px">${s.gone ? "Sorry, that slot is no longer available." : ""}</p>`,
+  account: () => `<h1>Hello, Robin</h1><div class="slot">Orders: 14</div><div class="slot">Address: 12 Tanner Row, York</div><div class="slot">Basket synced to app: just now</div><div class="slot">Newsletter: off</div>`,
+};
+window.apply = (s, [x, y]) => {
+  $("url").textContent = `greenbox.example/${s.view}`;
+  $("main").innerHTML = views[s.view](s);
+  $("cursor").style.left = x + "px"; $("cursor").style.top = y + "px";
+};
+</script>

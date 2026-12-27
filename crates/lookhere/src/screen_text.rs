@@ -61,11 +61,24 @@ pub fn read_screen(
         .into_iter()
         .filter_map(|known| known.or_else(|| fresh.next().flatten()))
         .collect();
-    lines.sort_by(|a, b| {
-        let order = if a.rect.same_row(&b.rect) { (a.rect.left, b.rect.left) } else { (a.rect.top, b.rect.top) };
-        order.0.total_cmp(&order.1)
-    });
+    in_reading_order(&mut lines);
     Ok((hide_secrets(&lines), Previous { image, lines }))
+}
+
+/// Top to bottom, and left to right within a row.
+fn in_reading_order(lines: &mut Vec<TextLine>) {
+    lines.sort_by(|a, b| a.rect.center().1.total_cmp(&b.rect.center().1));
+    let mut rows: Vec<Vec<TextLine>> = Vec::new();
+    for line in lines.drain(..) {
+        match rows.last_mut() {
+            Some(row) if row[0].rect.same_row(&line.rect) => row.push(line),
+            _ => rows.push(vec![line]),
+        }
+    }
+    for row in &mut rows {
+        row.sort_by(|a, b| a.rect.left.total_cmp(&b.rect.left));
+    }
+    lines.extend(rows.into_iter().flatten());
 }
 
 fn covers_same(a: &Rect, b: &Rect) -> bool {
@@ -364,6 +377,18 @@ mod tests {
         let hidden = hide_secrets(&[line("password: hunter2222", 0.0, 0.0)]);
         assert_eq!(hidden.lines[0].text, "password: [secret hidden]");
         assert_eq!(hidden.secrets, [Rect::new(94.0, 0.0, 206.0, 20.0)]);
+    }
+
+    #[test]
+    fn lines_on_staggered_rows_are_put_in_reading_order() {
+        let mut lines: Vec<TextLine> =
+            (0..60).map(|i| line(&i.to_string(), (i * 37 % 60) as f32 * 30.0, i as f32 * 7.0)).collect();
+        lines.reverse();
+        in_reading_order(&mut lines);
+        assert_eq!(lines.len(), 60);
+        let mut row = [line("b", 90.0, 3.0), line("c", 0.0, 40.0), line("a", 0.0, 6.0)].to_vec();
+        in_reading_order(&mut row);
+        assert_eq!(row.iter().map(|l| l.text.as_str()).collect::<String>(), "abc");
     }
 
     #[test]

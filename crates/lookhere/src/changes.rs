@@ -169,31 +169,43 @@ impl Watcher {
     /// pointer was. Typing and blinking change only one place.
     fn follow_pointer(&mut self, step: &[Rect], before: &Gray, after: &Gray, now: usize) {
         let gain = |region: &Rect| detail(after, region) - detail(before, region);
-        let left_from = match self.pointer {
-            Some(known) => step.iter().find(|region| near(region, known)).copied(),
-            None if step.len() <= FEW => step
-                .iter()
+        // In a busier step, anything small could be mistaken for the pointer.
+        if step.len() > FEW {
+            return;
+        }
+        let known = self.pointer.and_then(|at| step.iter().find(|region| near(region, at)));
+        let left_from = known.copied().or_else(|| {
+            step.iter()
                 .filter(|region| is_small(region) && gain(region) < 0.0)
                 .min_by(|a, b| gain(a).total_cmp(&gain(b)))
-                .copied(),
-            None => None,
-        };
+                .copied()
+        });
         let Some(left_from) = left_from else { return };
         let small: Vec<&Rect> = step.iter().filter(|region| is_small(region)).collect();
-        let arrived = small
-            .iter()
-            .filter(|region| ***region != left_from && gain(region) > 0.0)
-            .max_by(|a, b| gain(a).total_cmp(&gain(b)));
+        let others: Vec<&Rect> =
+            small.iter().copied().filter(|region| **region != left_from).collect();
+        let arrived = match others[..] {
+            // On a dark button a pointer adds no detail, but nothing else can have arrived.
+            [only] => Some(only),
+            _ => others
+                .into_iter()
+                .filter(|region| gain(region) > 0.0)
+                .max_by(|a, b| gain(a).total_cmp(&gain(b))),
+        };
         let to = match arrived {
-            Some(region) if small.len() <= 2 * FEW => tip(before, after, region),
+            Some(region) => tip(before, after, region),
             // A slow move leaves one small smear that covers both places.
-            None if step.len() == 1 && is_small(&left_from) => left_from.center(),
+            None if known.is_some() && step.len() == 1 && is_small(&left_from) => left_from.center(),
             _ => return,
         };
-        if self.pointer.is_none() {
-            let from = tip(before, after, &left_from);
-            for seen in self.seen.iter_mut().filter(|seen| seen.pointer.is_none()) {
-                seen.pointer = Some(from);
+        if known.is_none() {
+            // It was lost until now, so the last screen holds it where it has just left.
+            let from = Some(tip(before, after, &left_from));
+            let last = self.seen.len() - 1;
+            for (index, seen) in self.seen.iter_mut().enumerate() {
+                if index == last || seen.pointer.is_none() {
+                    seen.pointer = from;
+                }
             }
         }
         self.pointer = Some(to);
@@ -402,6 +414,36 @@ mod tests {
         assert_eq!(changes.states.len(), 2);
         assert_eq!(changes.states[1].regions.len(), 1);
         assert_eq!(changes.rests.last().unwrap().from, 13);
+    }
+
+    #[test]
+    fn a_pointer_that_moved_during_a_big_change_is_found_again() {
+        let blank = Screen::blank();
+        let page = (0..5).fold(Screen::blank(), |page, row| page.with_box(20, 20 + row * 30, 90, 9));
+        let changes = watch([
+            (blank.pointer(200, 20), 5),
+            (blank.pointer(230, 40), 8),
+            (page.pointer(250, 90), 8),
+            (page.pointer(280, 150), 8),
+        ]);
+        assert_eq!(changes.states.len(), 2);
+        assert_eq!(changes.rests.last().unwrap().from, 21);
+    }
+
+    #[test]
+    fn a_pointer_is_followed_onto_something_as_dark_as_itself() {
+        let button = Screen::blank().with_box(150, 80, 100, 40);
+        let mut over = button.base.clone();
+        for row in 95..101 {
+            over.pixels[row * 320 + 200..][..5].fill(60);
+        }
+        let changes = watch([
+            (button.pointer(20, 20), 5),
+            (button.pointer(60, 40), 8),
+            (over, 10),
+        ]);
+        assert_eq!(changes.states.len(), 1);
+        assert_eq!(changes.rests.len(), 2);
     }
 
     #[test]
