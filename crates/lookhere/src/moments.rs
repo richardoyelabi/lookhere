@@ -68,6 +68,8 @@ const LONGEST_QUOTE: usize = 110;
 const MOST_QUOTES: usize = 3;
 /// More moved or altered texts than this at once is a list rearranging itself.
 const REFLOW: usize = 8;
+/// Compressed videos start blurry and sharpen, which is not the screen changing.
+const SHARPENING_MS: u64 = 3_000;
 const BRIEF_MS: u64 = 10_000;
 /// Speech this close to a change is taken to be about it.
 const NEARBY_MS: u64 = 2_000;
@@ -468,7 +470,7 @@ impl Recording<'_> {
             let near = self.text_near(scene, place.center(), 200.0);
             let near = near.map(|line| format!(" near {}", quote(&line.text))).unwrap_or_default();
             parts.push(format!("picture changed{near}"));
-            score = WORTH_A_LINE;
+            score = if scene.at_ms < SHARPENING_MS { 0.5 } else { WORTH_A_LINE };
         }
         // Only typing or dragging on its own carries on into the next change.
         let ongoing = ongoing.filter(|_| appeared.is_empty() && others == 0);
@@ -913,6 +915,15 @@ mod tests {
         let found = find(&scenes, &[], &[]);
         assert_eq!(found[1].line, "\"Find payment\" appeared");
         assert_eq!(found[2].line, "\"Find payment\" disappeared");
+    }
+
+    #[test]
+    fn a_video_sharpening_as_it_starts_is_not_a_moment() {
+        let area = Rect::new(500.0, 500.0, 560.0, 540.0);
+        let at =
+            |ms| find(&[scene(0, page(), vec![WHOLE]), scene(ms, page(), vec![area])], &[], &[]);
+        assert!(at(1000)[1].score < WORTH_A_LINE);
+        assert!(at(20_000)[1].score >= WORTH_A_LINE);
     }
 
     #[test]
