@@ -2,6 +2,7 @@
 
 mod app;
 mod commands;
+mod drive;
 mod handoff;
 mod library;
 mod linux;
@@ -75,6 +76,7 @@ fn set_up(handle: &AppHandle, argument: Option<&str>) -> Result<()> {
         eprintln!("No tray button: {error}");
     }
     handle.state::<App>().listen_for_shortcuts();
+    handle.state::<App>().upload();
     app::fetch_models();
     if argument == Some("toggle") {
         obey(handle, argument);
@@ -113,6 +115,13 @@ fn main() {
             commands::forget_screen,
             commands::start_at_login,
             commands::quit,
+            commands::connect_drive,
+            commands::stop_asking,
+            commands::disconnect_drive,
+            commands::add_from_drive,
+            commands::list_drive,
+            commands::open_story,
+            commands::upload,
         ])
         .run(tauri::generate_context!())
         .expect("the window system works");

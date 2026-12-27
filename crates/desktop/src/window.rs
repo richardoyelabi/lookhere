@@ -69,7 +69,7 @@ pub fn create_tray(handle: &AppHandle) -> tauri::Result<()> {
                 "record" => app.toggle(),
                 "send" => app.stop_and_send(),
                 "open" => show(handle),
-                "quit" => handle.exit(0),
+                "quit" => app.quit(),
                 _ => (),
             }
         })

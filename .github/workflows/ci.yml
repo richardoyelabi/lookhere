@@ -43,6 +43,10 @@ jobs:
       - run: cargo test -p lookhere-desktop --locked
       - run: cargo install --locked cargo-deb cargo-generate-rpm
       - run: cargo deb -p lookhere-desktop --locked
+        # Without these, the packages have no Google Drive buttons. See docs/google-drive.md.
+        env:
+          LOOKHERE_GOOGLE_CLIENT_ID: ${{ secrets.LOOKHERE_GOOGLE_CLIENT_ID }}
+          LOOKHERE_GOOGLE_CLIENT_SECRET: ${{ secrets.LOOKHERE_GOOGLE_CLIENT_SECRET }}
       - run: cargo generate-rpm -p crates/desktop
       - uses: actions/upload-artifact@v4
         with:

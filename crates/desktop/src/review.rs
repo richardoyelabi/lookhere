@@ -12,6 +12,8 @@ use serde::{Deserialize, Serialize};
 pub struct Open {
     pub thread: Thread,
     pub folder: PathBuf,
+    /// IDs of takes that are new or edited since they were last handed over.
+    pub changed: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -52,6 +54,12 @@ pub enum Part {
 }
 
 impl Open {
+    /// A bundle that was just made.
+    pub fn new(thread: Thread, folder: PathBuf) -> Self {
+        let changed = thread.takes.iter().map(|take| take.id.clone()).collect();
+        Self { thread, folder, changed }
+    }
+
     pub fn review(&self) -> Review {
         let (_, tokens) = self.thread.index();
         let url =
@@ -89,6 +97,7 @@ impl Open {
 
     pub fn delete(&mut self, part: &Part) {
         for take in &mut self.thread.takes {
+            let before = (take.narration.len(), take.moments.len());
             match part {
                 Part::Said { take: id, index }
                     if *id == take.id && *index < take.narration.len() =>
@@ -97,6 +106,10 @@ impl Open {
                 }
                 Part::Said { .. } => (),
                 Part::Moment(id) => take.moments.retain(|moment| moment.id != *id),
+            }
+            let after = (take.narration.len(), take.moments.len());
+            if before != after && !self.changed.contains(&take.id) {
+                self.changed.push(take.id.clone());
             }
         }
     }
@@ -109,7 +122,7 @@ mod tests {
 
     fn open() -> Open {
         let thread = Thread::join("One", vec![take(&["First.", "Second."])]).unwrap();
-        Open { thread, folder: "/tmp/one".into() }
+        Open { thread, folder: "/tmp/one".into(), changed: Vec::new() }
     }
 
     #[test]
@@ -125,8 +138,10 @@ mod tests {
     #[test]
     fn only_what_was_chosen_is_deleted() {
         let mut open = open();
-        open.delete(&Part::Said { take: "k3f9".into(), index: 0 });
         open.delete(&Part::Said { take: "k3f9".into(), index: 7 });
+        assert!(open.changed.is_empty());
+        open.delete(&Part::Said { take: "k3f9".into(), index: 0 });
+        assert_eq!(open.changed, ["k3f9"]);
         open.delete(&Part::Moment("k3f9-02".into()));
         let take = &open.thread.takes[0];
         assert_eq!((take.narration.len(), take.moments.len()), (1, 1));

@@ -2,6 +2,8 @@
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
@@ -54,6 +56,8 @@ pub struct Google {
     pub(super) agent: ureq::Agent,
     /// How long to wait before the first retry. It doubles each time.
     pub(super) pause: Duration,
+    /// Shared by copies, so one can be kept to cancel what another is waiting for.
+    pub(super) cancelled: Arc<AtomicBool>,
 }
 
 #[derive(Debug)]
@@ -104,6 +108,7 @@ impl Google {
             drive: "https://www.googleapis.com".into(),
             agent,
             pause: Duration::from_secs(1),
+            cancelled: Arc::default(),
         }
     }
 
@@ -121,6 +126,11 @@ impl Google {
         let signed_in = self.ask(&extra, open)?;
         ensure!(!signed_in.picked.is_empty(), "no video was picked");
         Ok(signed_in)
+    }
+
+    /// Stop waiting for the user to finish in their browser. Works on any copy of this.
+    pub fn cancel(&self) {
+        self.cancelled.store(true, Ordering::Relaxed);
     }
 
     fn ask(&self, extra: &[(&str, &str)], open: impl FnOnce(&str)) -> Result<SignedIn> {
@@ -146,7 +156,7 @@ impl Google {
             .chain(extra),
         )?;
         open(page.as_str());
-        let answer = wait_for_answer(&listener, &state, PATIENCE)?;
+        let answer = wait_for_answer(&listener, &state, PATIENCE, &self.cancelled)?;
         let tokens = self.tokens(&[
             ("grant_type", "authorization_code"),
             ("code", &answer.code),
@@ -209,10 +219,16 @@ struct Answer {
 }
 
 /// The browser comes back to a page on this computer with Google's answer.
-fn wait_for_answer(listener: &TcpListener, state: &str, patience: Duration) -> Result<Answer> {
+fn wait_for_answer(
+    listener: &TcpListener,
+    state: &str,
+    patience: Duration,
+    cancelled: &AtomicBool,
+) -> Result<Answer> {
     listener.set_nonblocking(true)?;
     let deadline = Instant::now() + patience;
     while Instant::now() < deadline {
+        ensure!(!cancelled.load(Ordering::Relaxed), "signing in to Google was cancelled");
         let Ok((stream, _)) = listener.accept() else {
             std::thread::sleep(Duration::from_millis(50));
             continue;
@@ -340,6 +356,17 @@ mod tests {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         // A spare connection that never says anything must not end the wait or hold it up for long.
         let _spare = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
-        assert!(wait_for_answer(&listener, "mine", Duration::from_millis(100)).is_err());
+        assert!(
+            wait_for_answer(&listener, "mine", Duration::from_millis(100), &AtomicBool::new(false))
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn waiting_can_be_cancelled_from_a_copy() {
+        let google = StandIn::start().google();
+        let copy = google.clone();
+        let error = google.connect(|_| copy.cancel()).unwrap_err();
+        assert_eq!(error.to_string(), "signing in to Google was cancelled");
     }
 }

@@ -19,7 +19,7 @@ use crate::linux::streams::Streams;
 use crate::recorder::{Recorder, Recording, Writer};
 use crate::review::Open;
 use crate::settings::{self, Settings};
-use crate::{handoff, library, window};
+use crate::{drive, handoff, library, window};
 
 /// Long enough for a desktop to fade our window out of the picture.
 const WINDOW_GONE: Duration = Duration::from_millis(400);
@@ -44,19 +44,20 @@ pub enum Stage {
 }
 
 pub struct App {
-    handle: AppHandle,
+    pub(crate) handle: AppHandle,
     state: Mutex<State>,
 }
 
-struct State {
+pub(crate) struct State {
     stage: Stage,
     recorder: Option<Recorder>,
     /// Stop and send, instead of stop and review.
     send: bool,
     kept: Option<Recording>,
-    open: Option<Open>,
+    pub(crate) open: Option<Open>,
     keys: Keys,
-    settings: Settings,
+    pub(crate) settings: Settings,
+    pub(crate) drive: drive::Status,
 }
 
 impl App {
@@ -69,11 +70,12 @@ impl App {
             open: None,
             keys: Keys::default(),
             settings,
+            drive: drive::Status::default(),
         };
         Self { handle, state: Mutex::new(state) }
     }
 
-    fn lock(&self) -> MutexGuard<'_, State> {
+    pub(crate) fn lock(&self) -> MutexGuard<'_, State> {
         self.state.lock().expect("no thread panics while holding this")
     }
 
@@ -142,6 +144,7 @@ impl App {
 
     /// Start, or stop. Does nothing while the desktop is asking or a bundle is being made.
     pub fn toggle(&self) {
+        self.hand_over();
         let mut state = self.lock();
         match state.stage {
             Stage::Recording => {
@@ -245,7 +248,7 @@ impl App {
             let thread = Thread::join(&title, vec![take])?;
             let folder = free_folder(&library::folder()?, &title);
             thread.save(&folder)?;
-            Ok(Open { thread, folder })
+            Ok(Open::new(thread, folder))
         });
         match made {
             Ok(open) => {
@@ -277,18 +280,31 @@ impl App {
 
     pub fn open(&self, folder: PathBuf) -> Result<()> {
         let thread = Thread::open(&folder)?;
+        self.hand_over();
         let mut state = self.lock();
         anyhow::ensure!(
             matches!(state.stage, Stage::Idle | Stage::Review),
             "Finish what is on screen first."
         );
-        state.open = Some(Open { thread, folder });
+        state.open = Some(Open { thread, folder, changed: Vec::new() });
         drop(state);
         self.enter(Stage::Review);
         Ok(())
     }
 
     pub fn close_review(&self) {
+        self.hand_over();
+        self.leave_review();
+    }
+
+    pub fn quit(&self) {
+        // What cannot be saved to Drive before Lookhere is gone is saved the next time it starts.
+        self.hand_over();
+        self.handle.exit(0);
+    }
+
+    /// Close the open bundle without saving it to Drive.
+    pub fn leave_review(&self) {
         let mut state = self.lock();
         if state.stage == Stage::Review {
             state.open = None;
@@ -318,7 +334,9 @@ impl App {
 
     pub fn send_to_claude(&self) -> Result<()> {
         let project = self.settings().claude_folder;
-        self.with_open(|open| handoff::send_to_claude(&open.folder, project.as_ref()))?
+        self.with_open(|open| handoff::send_to_claude(&open.folder, project.as_ref()))??;
+        self.hand_over();
+        Ok(())
     }
 }
 
