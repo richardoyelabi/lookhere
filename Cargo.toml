@@ -1,5 +1,7 @@
 [workspace]
-members = ["crates/lookhere"]
+members = ["crates/lookhere", "crates/desktop"]
+# The desktop app needs system libraries that the command line tool does not.
+default-members = ["crates/lookhere"]
 resolver = "3"
 
 # Reading text from images is about 20 times slower without optimization.

@@ -50,6 +50,15 @@ pub struct Take {
     pub left_out: usize,
 }
 
+/// The person held the highlight shortcut while talking about something.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Highlight {
+    pub from_ms: u64,
+    pub to_ms: u64,
+    /// Where the pointer went, in video pixels. Empty if the system does not say.
+    pub path: Vec<(f32, f32)>,
+}
+
 /// Four letters and digits that look random but are the same each time for the same recording.
 fn take_id(path: &Path) -> Result<String> {
     let mut start = Vec::new();
@@ -70,6 +79,7 @@ fn take_id(path: &Path) -> Result<String> {
 pub fn make(
     video: &Video,
     narration: Vec<Said>,
+    highlights: &[Highlight],
     reader: &dyn ReadText,
     say: &dyn Fn(&str),
 ) -> Result<Take> {
@@ -118,6 +128,7 @@ pub fn make(
     let candidates = Recording {
         scenes: &scenes,
         pauses: &pauses,
+        highlights,
         narration: &narration,
         duration_ms: video.duration_ms,
         width: screen.0,
@@ -257,7 +268,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let video = video::open(&video::tests::uneven_video(folder.path())).unwrap();
         let said = Said { from_ms: 0, to_ms: 3000, text: "It is 4242 4242 4242 4242.".into() };
-        let take = make(&video, vec![said], &CardReader, &|_| ()).unwrap();
+        let take = make(&video, vec![said], &[], &CardReader, &|_| ()).unwrap();
         assert!(
             !format!(
                 "{:?}{:?}",

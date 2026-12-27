@@ -1,0 +1,70 @@
+# Record on your desktop
+
+Press a shortcut, talk while you show something, and press it again. Lookhere makes a small bundle you can look over and hand to any agent.
+
+It runs on Linux with Wayland. macOS and Windows come next.
+
+## Install
+
+Download the package from the latest [build](https://github.com/richardoyelabi/lookhere/actions/workflows/ci.yml?query=branch%3Amain), under Artifacts.
+
+| | |
+|---|---|
+| Ubuntu 24.04, Debian 13 or later | `sudo apt install ./lookhere-desktop_*_amd64.deb` |
+| Fedora 40 or later | `sudo dnf install ./lookhere-desktop-*.x86_64.rpm` |
+
+It needs a processor from about 2013 or later. To build it yourself, see [below](#build-it).
+
+## Use it
+
+1. Open **Lookhere**. The first time, your desktop asks to add two shortcuts. Press **Add**.
+2. Press **Ctrl+Alt+R**. The first time, your desktop asks which screen to share. It remembers the answer.
+3. Talk while you show what you mean. **Hold Ctrl+Alt+H** while you point at something, or draw around it, to highlight it.
+4. Press **Ctrl+Alt+R** again. The button your desktop shows while recording, the tray button and opening Lookhere again all stop it too.
+5. Look over the result. Delete any sentence or moment you don't want to share, and rename it if you like.
+6. Hand it over:
+   - **Copy prompt** gives you a line to paste to any agent on this computer.
+   - **Send to Claude Code** opens it with that line typed in. You press Enter. The button appears once you have used Claude Code on this computer. Choose which folder it starts in under Settings.
+   - **Save zip for a chat** makes one file to attach to a chat assistant.
+
+**Stop and send to Claude Code** does steps 4 and 6 at once. It is in the tray menu, and in the menu you get by right-clicking the app's icon.
+
+Bundles are kept in `Lookhere` in your Documents folder. The first recording waits for two models to download, about 84 MB together. After that everything works offline.
+
+## What it records
+
+The screen you chose, your default microphone and where the pointer is. It does **not** record clicks, typed keys or which app is in front, because Linux desktops would only allow that along with access to everything you type.
+
+- **The video and sound stay in memory.** They are gone once the bundle is made, and are never written to disk by Lookhere.
+- **Card numbers and secret keys are hidden** in text and pictures where Lookhere recognizes them. It can miss some, so look before you share.
+- **Nothing is sent anywhere** until you hand it over.
+- Lookhere starts when you log in, so the shortcut works. It records nothing until you press it. There is a switch for this under Settings.
+
+## Desktops
+
+| | Shortcuts | While recording |
+|---|---|---|
+| GNOME 48 and later | Yes | A button in the top bar |
+| KDE Plasma 6 | Yes | The tray button |
+| Hyprland | Yes | The tray button, or Lookhere's window if there is no tray |
+| GNOME before 48, Sway and others | Set your own, below | As above |
+
+Where apps cannot have shortcuts, add one in your desktop's keyboard settings that runs `lookhere-desktop toggle`. `lookhere-desktop send` stops and opens Claude Code. Highlighting is not available there.
+
+It was tested in a virtual GNOME 50 desktop, with simulated keys and pointer and a tone as the microphone. **Not tried yet:** a real computer, KDE, Hyprland and Sway, several monitors, scaled screens, and recordings longer than a few minutes.
+
+## If something goes wrong
+
+- **"No speech was heard":** check that the right microphone is chosen in your sound settings.
+- **The speech model could not be downloaded:** the recording is kept. Try again, or make the bundle without speech.
+- **The shortcut does nothing:** check that Lookhere is running, and look at its page in your desktop's app settings. Another app may have the same keys.
+- **To record another screen:** press **Choose another screen** under Settings, and your desktop asks again next time.
+
+## Build it
+
+```bash
+sudo apt install cmake clang ffmpeg libwebkit2gtk-4.1-dev libpipewire-0.3-dev libayatana-appindicator3-dev
+cargo run -p lookhere-desktop
+```
+
+For a package: `cargo install cargo-deb`, then `cargo deb -p lookhere-desktop`.

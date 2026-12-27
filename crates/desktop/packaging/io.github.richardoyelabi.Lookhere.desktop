@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Lookhere
+Comment=Record your screen and voice, and hand them to any AI agent
+Exec=lookhere-desktop
+Icon=io.github.richardoyelabi.Lookhere
+Categories=Utility;AudioVideo;Recorder;
+Keywords=screen;record;recorder;screencast;agent;
+StartupNotify=true
+Actions=toggle;send;
+
+[Desktop Action toggle]
+Name=Start or stop recording
+Exec=lookhere-desktop toggle
+
+[Desktop Action send]
+Name=Stop and send to Claude Code
+Exec=lookhere-desktop send
