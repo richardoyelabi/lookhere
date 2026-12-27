@@ -171,7 +171,7 @@ impl Thread {
     }
 
     /// Every file in the bundle, by path.
-    fn files(&self) -> Result<Vec<(String, Vec<u8>)>> {
+    pub(crate) fn files(&self) -> Result<Vec<(String, Vec<u8>)>> {
         let (index, tokens) = self.index();
         let mut files = vec![("index.md".to_string(), index.into_bytes())];
         let mut entries = Vec::new();
