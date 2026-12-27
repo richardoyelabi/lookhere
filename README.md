@@ -2,7 +2,7 @@
 
 Lookhere turns a screen recording, with your voice, into a small bundle that any AI agent or person can read and act on. It is completely free, open source and local-first: nothing leaves your device unless you send it or connect your own Google Drive.
 
-**Status: early.** The command below works on video files. Recording from the desktop and Google Drive come next. See the [plan](docs/plan/plan.md).
+**Status: early.** The command below works on video files. Recording from the desktop comes next. Joining recordings through Google Drive is built, but not yet tried with a real account. See the [plan](docs/plan/plan.md).
 
 ## Use it
 
@@ -21,6 +21,8 @@ This makes a `checkout-problem` folder with `index.md` and a few screenshots, an
 - A folder made earlier can be given in place of a video, to add more recordings to it: `lookhere make checkout-problem more.mp4`.
 
 The first run downloads two models, about 84 MB together, for reading speech and screen text. After that it works offline. Set `LOOKHERE_MODELS` to choose where they are kept.
+
+**Recordings from several devices** can join up through your own Google Drive. See [Join recordings through Google Drive](docs/google-drive.md).
 
 **Check a bundle before you share it.** Card numbers, passwords, tokens and API keys that Lookhere recognizes are hidden in text and pictures, but it can miss some.
 
