@@ -4,6 +4,19 @@ Lookhere records what is happening on your device, along with your voice, and tu
 
 **Status: planning.** There is nothing to install yet.
 
+- [M0 plan](docs/plan/m0.md): what gets built first, token targets and open decisions
+- [Bundle spec](docs/spec/bundle-v1.md): the format agents read, with an [example](docs/spec/examples/thread-q7m2x4kd/index.md)
+- [Token benchmark](benchmark/README.md): what the earlier prototype costs, measured
+- [Decision records](docs/adr)
+
+## Development
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/pytest
+```
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
