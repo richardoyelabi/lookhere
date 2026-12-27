@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/richardoyelabi/lookhere/main/docs/spec/bundle-v1.schema.json",
+  "title": "Lookhere bundle v1: thread.json",
+  "description": "Unknown fields are allowed everywhere and readers ignore them, so later versions can add to this.",
+  "type": "object",
+  "required": ["spec", "id", "title", "takes", "moments", "left_out", "tokens"],
+  "properties": {
+    "spec": { "type": "string", "pattern": "^lookhere/1\\.[0-9]+$" },
+    "id": { "$ref": "#/$defs/id" },
+    "title": { "type": "string" },
+    "takes": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "device", "started_at", "duration_ms", "narration"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "device": { "type": "string" },
+          "started_at": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" },
+          "duration_ms": { "$ref": "#/$defs/count" },
+          "narration": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["from_ms", "to_ms", "text"],
+              "properties": {
+                "from_ms": { "$ref": "#/$defs/count" },
+                "to_ms": { "$ref": "#/$defs/count" },
+                "text": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "moments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "take", "at_ms", "line"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "take": { "$ref": "#/$defs/id" },
+          "at_ms": { "$ref": "#/$defs/count" },
+          "line": { "type": "string", "maxLength": 200 },
+          "look": { "$ref": "#/$defs/image" },
+          "screen": { "$ref": "#/$defs/image" }
+        }
+      }
+    },
+    "left_out": {
+      "description": "Screen changes that did not become moments, so a selection never looks complete",
+      "$ref": "#/$defs/count"
+    },
+    "tokens": {
+      "description": "Estimated cost for Claude's high-resolution tier",
+      "type": "object",
+      "required": ["index", "look", "everything"],
+      "properties": {
+        "index": { "$ref": "#/$defs/count" },
+        "look": { "$ref": "#/$defs/count" },
+        "everything": { "$ref": "#/$defs/count" }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "count": { "type": "integer", "minimum": 0 },
+    "image": {
+      "type": "object",
+      "required": ["path", "size"],
+      "properties": {
+        "path": { "type": "string", "pattern": "^(look|screens)/[a-z0-9-]+\\.png$" },
+        "size": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 2, "maxItems": 2 }
+      }
+    }
+  }
+}
