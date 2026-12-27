@@ -4,7 +4,7 @@ Status: proposed, 2026-12-27
 
 ## Decision
 
-**Core.** One Rust workspace holds moment detection, frame selection, redaction, bundle writing and token estimation. The core does no capture and no network access. It takes a stream of timed events (frames, words, inputs, screen text, logs) and returns a bundle. Every surface, and every test, feeds it the same way.
+**Core.** One Rust workspace holds moment detection, frame selection, redaction, bundle writing and token estimation. The core does no capture and no network access; sync and links live in a separate `transfer` crate. It takes a stream of timed events (frames, words, inputs, screen text, logs) and returns a bundle. Every surface, and every test, feeds it the same way.
 
 | Surface | Shell | How it uses the core |
 |---|---|---|
@@ -13,6 +13,7 @@ Status: proposed, 2026-12-27
 | Browser extension | TypeScript | WebAssembly |
 | iOS | Swift | UniFFI bindings |
 | Android | Kotlin | UniFFI bindings |
+| Cloud service and link viewer | TypeScript | WebAssembly, for the viewer only |
 
 **Capture** uses each system's own API: ScreenCaptureKit, Windows Graphics Capture, PipeWire through the desktop portal, ReplayKit and MediaProjection.
 
