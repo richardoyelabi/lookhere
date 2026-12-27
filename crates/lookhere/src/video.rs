@@ -168,11 +168,16 @@ impl Video {
             let picks: Vec<String> = chunk.iter().map(|sample| format!("eq(n,{sample})")).collect();
             let filter = format!("fps={SAMPLES_PER_SECOND},select='{}'", picks.join("+"));
             let mut next = chunk.iter();
-            self.read_frames(&filter, "rgb24", (self.width * self.height * 3) as usize, |pixels| {
-                let sample = *next.next().context("ffmpeg returned an extra frame")?;
-                let frame = RgbImage::from_raw(self.width, self.height, pixels);
-                each(sample, frame.context("ffmpeg returned a partial frame")?)
-            })?;
+            self.read_frames(
+                &filter,
+                "rgb24",
+                (self.width * self.height * 3) as usize,
+                |pixels| {
+                    let sample = *next.next().context("ffmpeg returned an extra frame")?;
+                    let frame = RgbImage::from_raw(self.width, self.height, pixels);
+                    each(sample, frame.context("ffmpeg returned a partial frame")?)
+                },
+            )?;
             ensure!(next.next().is_none(), "ffmpeg did not return every frame asked for");
         }
         Ok(())
@@ -206,10 +211,7 @@ impl Video {
             output.read_to_end(&mut bytes)?;
             Ok(())
         })?;
-        Ok(bytes
-            .chunks_exact(4)
-            .map(|sample| f32::from_le_bytes(sample.try_into().expect("four bytes")))
-            .collect())
+        Ok(bytes.as_chunks().0.iter().map(|sample| f32::from_le_bytes(*sample)).collect())
     }
 
     fn decode(
@@ -311,7 +313,12 @@ pub mod tests {
         video.watch(|gray| watched.push(gray.pixels[0])).unwrap();
         let wanted: Vec<usize> = (0..watched.len()).collect();
         let mut full = Vec::new();
-        video.frames(&wanted, |_, frame| { full.push(frame.get_pixel(0, 0)[1]); Ok(()) }).unwrap();
+        video
+            .frames(&wanted, |_, frame| {
+                full.push(frame.get_pixel(0, 0)[1]);
+                Ok(())
+            })
+            .unwrap();
         assert!(watched.len() >= 11, "{watched:?}");
         assert!(watched[0] < 10 && *watched.last().unwrap() > 245);
         for (a, b) in watched.iter().zip(&full) {

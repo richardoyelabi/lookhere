@@ -1,13 +1,10 @@
 use std::io::IsTerminal;
 use std::path::PathBuf;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
 use lookhere::bundle::{Thread, free_folder};
-use lookhere::screen_text::PaddleText;
-use lookhere::speech::{self, Said};
-use lookhere::video::Video;
-use lookhere::{models, take, video};
+use lookhere::maker::Maker;
 
 /// Turn screen recordings into a small bundle any AI agent can read.
 #[derive(Parser)]
@@ -49,19 +46,6 @@ fn say(text: &str) {
     eprintln!("{text}");
 }
 
-fn listen(video: &Video) -> Result<Vec<Said>> {
-    if !video.has_sound {
-        return Ok(Vec::new());
-    }
-    let sound = video.sound()?;
-    if speech::is_silent(&sound) {
-        return Ok(Vec::new());
-    }
-    let model = models::get(&models::SPEECH, &models::folder()?, &say)?;
-    say("Listening");
-    speech::transcribe(&model[0], &sound)
-}
-
 fn make(options: Make) -> Result<()> {
     let videos = options.inputs.iter().filter(|input| !input.is_dir()).count();
     ensure!(
@@ -75,28 +59,14 @@ fn make(options: Make) -> Result<()> {
     ensure!(!folder.exists(), "{} already exists", folder.display());
 
     let mut transcripts = options.transcript.iter();
-    let mut reader = None;
+    let mut maker = Maker::new(&say);
     let mut takes = Vec::new();
     for input in &options.inputs {
         if input.is_dir() {
             takes.extend(Thread::open(input)?.takes);
-            continue;
+        } else {
+            takes.push(maker.take(input, transcripts.next().map(PathBuf::as_path))?);
         }
-        say(&format!("{}:", input.display()));
-        let video = video::open(input)?;
-        let narration = match transcripts.next() {
-            Some(path) => std::fs::read_to_string(path)
-                .map_err(anyhow::Error::from)
-                .and_then(|text| speech::parse_transcript(&text))
-                .with_context(|| format!("could not use {}", path.display()))?,
-            None => listen(&video)?,
-        };
-        if reader.is_none() {
-            let models = models::get(&models::TEXT, &models::folder()?, &say)?;
-            reader = Some(PaddleText::load(&models[0], &models[1])?);
-        }
-        let reader = reader.as_ref().expect("loaded above");
-        takes.push(take::make(&video, narration, reader, &say)?);
     }
     let thread = if options.keep_order {
         Thread::in_order(&title, takes)?
@@ -121,7 +91,10 @@ fn make(options: Make) -> Result<()> {
     }
     // The folder alone goes to standard output, so scripts can use it.
     if std::io::stdout().is_terminal() {
-        println!("\nPaste this to an agent:\nRead {}/index.md. It is a screen recording I made for you.", folder.display());
+        println!(
+            "\nPaste this to an agent:\nRead {}/index.md. It is a screen recording I made for you.",
+            folder.display()
+        );
     } else {
         println!("{}", folder.display());
     }

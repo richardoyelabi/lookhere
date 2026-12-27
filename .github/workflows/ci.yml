@@ -5,8 +5,10 @@ on:
     branches: [main]
 permissions:
   contents: read
+env:
+  LOOKHERE_MODELS: ${{ github.workspace }}/.models
 jobs:
-  spec-and-benchmark:
+  spec:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,3 +17,53 @@ jobs:
           python-version: "3.13"
       - run: pip install -r requirements-dev.txt
       - run: pytest
+
+  code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v4
+        with:
+          path: .models
+          key: models-${{ hashFiles('crates/lookhere/src/models.rs') }}
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: cargo build --release --locked
+      - name: Render the test recordings
+        run: |
+          for fixture in benchmark/fixtures/*/; do
+            node benchmark/render.mjs "$fixture" "/tmp/rendered/$(basename "$fixture")" &
+          done
+          wait
+      - name: Check cost and moments
+        run: |
+          score() {
+            python benchmark/score.py --lookhere target/release/lookhere --rendered /tmp/rendered \
+              --out "/tmp/bundles/$1" "${@:2}"
+          }
+          score harbor benchmark/fixtures/harbor-5min
+          score ledger benchmark/fixtures/ledger-dense-5min
+          score handoff benchmark/fixtures/handoff-laptop benchmark/fixtures/handoff-phone
+      - name: Check real speech recognition
+        run: python benchmark/speech.py --lookhere target/release/lookhere
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bundles
+          path: /tmp/bundles

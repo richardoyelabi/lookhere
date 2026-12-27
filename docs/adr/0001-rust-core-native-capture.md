@@ -8,8 +8,8 @@ One Rust library turns a recording into a bundle: it picks moments, crops images
 
 - **Capture:** ScreenCaptureKit on macOS, Windows Graphics Capture, PipeWire on Linux.
 - **Speech:** whisper.cpp, with a small model by default.
-- **On-screen text:** the system's own OCR, or the `ocrs` crate on Linux.
-- **Video files:** a bundled LGPL build of ffmpeg, as a separate program.
+- **On-screen text:** PaddleOCR's small models, run in Rust by `rten`. See [record 6](0006-read-screens-with-paddleocr.md).
+- **Video files:** a bundled LGPL build of ffmpeg, as a separate program. Until there are installers, the one already on the computer.
 
 ## Why
 
@@ -17,7 +17,7 @@ The same library can later run in the browser extension and inside native iPhone
 
 ## To check early
 
-- Tauri's global hotkey did not support Wayland when last checked. We may need to call the desktop portal directly.
+- Tauri's global hotkey does not support Wayland. Checked: we call the desktop portal directly ([5](0005-record-on-wayland-through-the-desktop-portal.md)).
 - Click and accessibility data need an extra permission on macOS. The first version works without them, from pixels and speech.
 
 Limits that matter for later apps: Android asks for consent before every recording, and iPhone recording extensions are reported to get about 50 MB of memory.

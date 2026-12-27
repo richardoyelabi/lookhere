@@ -57,10 +57,8 @@ pub fn read_screen(
     let unread: Vec<Rect> =
         places.iter().zip(&known).filter(|(_, known)| known.is_none()).map(|(p, _)| *p).collect();
     let mut fresh = reader.read(&image, &unread)?.into_iter();
-    let mut lines: Vec<TextLine> = known
-        .into_iter()
-        .filter_map(|known| known.or_else(|| fresh.next().flatten()))
-        .collect();
+    let mut lines: Vec<TextLine> =
+        known.into_iter().filter_map(|known| known.or_else(|| fresh.next().flatten())).collect();
     in_reading_order(&mut lines);
     Ok((hide_secrets(&lines), Previous { image, lines }))
 }
@@ -193,7 +191,8 @@ impl PaddleText {
 
     fn read_batch(&self, crops: &[RgbImage]) -> Result<Vec<(String, f32, Vec<f32>)>> {
         let width = crops.iter().map(|crop| crop.width()).max().unwrap_or(1);
-        let mut input = NdTensor::<f32, 4>::zeros([crops.len(), 3, LINE_HEIGHT as usize, width as usize]);
+        let mut input =
+            NdTensor::<f32, 4>::zeros([crops.len(), 3, LINE_HEIGHT as usize, width as usize]);
         for (index, crop) in crops.iter().enumerate() {
             fill(&mut input, index, crop);
         }
@@ -253,8 +252,7 @@ impl ReadText for PaddleText {
         let mut input = NdTensor::<f32, 4>::zeros([1, 3, height as usize, width as usize]);
         fill(&mut input, 0, &small);
         let likely = self.run(&self.finder, &input)?.to_vec();
-        let (sx, sy) =
-            (image.width() as f32 / width as f32, image.height() as f32 / height as f32);
+        let (sx, sy) = (image.width() as f32 / width as f32, image.height() as f32 / height as f32);
         Ok(text_boxes(&likely, width as usize)
             .into_iter()
             .map(|b| {
@@ -272,7 +270,8 @@ impl ReadText for PaddleText {
         let crops: Vec<RgbImage> = places
             .iter()
             .map(|place| {
-                let (width, height) = (place.width().max(1.0) as u32, place.height().max(1.0) as u32);
+                let (width, height) =
+                    (place.width().max(1.0) as u32, place.height().max(1.0) as u32);
                 let crop =
                     imageops::crop_imm(image, place.left as u32, place.top as u32, width, height);
                 let new_width = (width * LINE_HEIGHT).div_ceil(height).clamp(16, 3200);
@@ -285,14 +284,14 @@ impl ReadText for PaddleText {
         let mut lines = vec![None; places.len()];
         for batch in order.chunks(BATCH) {
             let images: Vec<RgbImage> = batch.iter().map(|index| crops[*index].clone()).collect();
-            for (index, (text, confidence, letters)) in batch.iter().zip(self.read_batch(&images)?) {
+            for (index, (text, confidence, letters)) in batch.iter().zip(self.read_batch(&images)?)
+            {
                 if confidence < 0.6 || text.trim().is_empty() {
                     continue;
                 }
                 let rect = places[*index];
                 let scale = rect.width() / crops[*index].width() as f32;
-                let mut letters: Vec<f32> =
-                    letters.iter().map(|x| rect.left + x * scale).collect();
+                let mut letters: Vec<f32> = letters.iter().map(|x| rect.left + x * scale).collect();
                 letters.push(rect.right);
                 lines[*index] = Some(TextLine { text, rect, letters });
             }
@@ -354,7 +353,11 @@ mod tests {
     pub fn line(text: &str, left: f32, top: f32) -> TextLine {
         let count = text.chars().count();
         let letters = (0..=count).map(|index| left + index as f32 * 10.0).collect();
-        TextLine { text: text.into(), rect: Rect::new(left, top, left + count as f32 * 10.0, top + 20.0), letters }
+        TextLine {
+            text: text.into(),
+            rect: Rect::new(left, top, left + count as f32 * 10.0, top + 20.0),
+            letters,
+        }
     }
 
     #[test]
@@ -381,8 +384,9 @@ mod tests {
 
     #[test]
     fn lines_on_staggered_rows_are_put_in_reading_order() {
-        let mut lines: Vec<TextLine> =
-            (0..60).map(|i| line(&i.to_string(), (i * 37 % 60) as f32 * 30.0, i as f32 * 7.0)).collect();
+        let mut lines: Vec<TextLine> = (0..60)
+            .map(|i| line(&i.to_string(), (i * 37 % 60) as f32 * 30.0, i as f32 * 7.0))
+            .collect();
         lines.reverse();
         in_reading_order(&mut lines);
         assert_eq!(lines.len(), 60);

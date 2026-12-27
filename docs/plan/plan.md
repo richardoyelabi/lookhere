@@ -16,8 +16,8 @@ Each step ends with something Richard can use.
 
 | Step | What works at the end | Includes |
 |---|---|---|
-| **1. Files in, bundle out** | `lookhere make laptop.mp4 phone.mp4` writes one bundle covering both | Speech, moment picking, cropping, hiding secrets, the benchmark in CI |
-| **2. Record on the desktop** | Press a hotkey or tray button, talk, stop, hand it over | One system first, Linux, because the prototype was built for it; then macOS and Windows. A look at the bundle before sharing, where any moment can be deleted |
+| **1. Files in, bundle out** (built) | `lookhere make laptop.mp4 phone.mp4` writes one bundle covering both | Speech, moment picking, cropping, hiding secrets, the benchmark in CI |
+| **2. Record on the desktop** | Press a hotkey or tray button, talk, stop, hand it over | One system first, Linux on Wayland ([how](../adr/0005-record-on-wayland-through-the-desktop-portal.md)); then macOS and Windows. A look at the bundle before sharing, where any moment can be deleted |
 | **3. Google Drive** | A phone video shared to Drive joins a laptop recording | Connect Drive, save takes, Add from Drive. A take joins the last thread if it starts within 30 minutes, and can be moved |
 
 **The first release is all three steps**, so Drive is there from the start. Steps 2 and 3 can be built at the same time once step 1 works.
@@ -34,9 +34,9 @@ On a scripted five-minute recording, the prototype costs an agent **64,008 token
 
 **Target: at most 6,400 tokens for five minutes, with every key moment found.** That is the 10× cut in the brief, and about a third of what Clipy's importer costs on the same recording. It counts opening every image as well as the text. A moment is found if its line or an image shows it.
 
-The hand-made example costs about 6,000 if everything is opened, and about 2,000 for the text and small images. It shows that the size is possible. Step 1 has to show that software can choose the moments.
+Step 1 meets this on all three test recordings. They are synthetic, and the rules were tuned on them, so real recordings are the next test.
 
-CI fails if a recording goes over the target or loses a moment. We start with the current test recording and add two in step 1: a dense desktop app with small text, and a laptop recording followed by a phone recording.
+CI fails if a recording goes over the target or loses a moment. The test recordings are a web shop's back office, a dense desktop app with small text, and a laptop recording followed by a phone recording.
 
 ## Decided by Richard, 27 December 2026
 

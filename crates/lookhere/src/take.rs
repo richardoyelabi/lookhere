@@ -59,7 +59,11 @@ fn take_id(path: &Path) -> Result<String> {
     let digest = Sha256::new().chain_update(size.to_le_bytes()).chain_update(&start).finalize();
     // Letters that are easily confused are left out.
     let alphabet = b"abcdefghjkmnpqrstuvwxyz23456789";
-    Ok(digest.iter().take(4).map(|byte| alphabet[usize::from(*byte) % alphabet.len()] as char).collect())
+    Ok(digest
+        .iter()
+        .take(4)
+        .map(|byte| alphabet[usize::from(*byte) % alphabet.len()] as char)
+        .collect())
 }
 
 /// Turn a video into a take. Only text and pictures with secrets hidden come out.
@@ -107,10 +111,8 @@ pub fn make(
             at: rest.at,
         })
         .collect();
-    let narration: Vec<Said> = narration
-        .into_iter()
-        .map(|said| Said { text: redact::text(&said.text), ..said })
-        .collect();
+    let narration: Vec<Said> =
+        narration.into_iter().map(|said| Said { text: redact::text(&said.text), ..said }).collect();
     let screen = (video.width as f32, video.height as f32);
     let scale = guess_scale(scenes.iter().flat_map(|scene| &scene.lines));
     let candidates = Recording {
@@ -217,7 +219,9 @@ fn cut(frame: &RgbImage, crop: &Crop) -> Result<Picture> {
         imageops::resize(&part, crop.width, crop.height, FilterType::CatmullRom)
     };
     let mut png = Vec::new();
-    small.write_to(&mut Cursor::new(&mut png), ImageFormat::Png).context("could not save a picture")?;
+    small
+        .write_to(&mut Cursor::new(&mut png), ImageFormat::Png)
+        .context("could not save a picture")?;
     let area = [area.left, area.top, area.right, area.bottom].map(|edge| edge.round() as u32);
     Ok(Picture { png, width: crop.width, height: crop.height, area })
 }
@@ -239,7 +243,12 @@ mod tests {
         fn read(&self, _: &RgbImage, places: &[Rect]) -> Result<Vec<Option<TextLine>>> {
             let text = "4242 4242 4242 4242".to_string();
             let letters = (0..=19).map(|i| 60.0 + i as f32 * 10.0).collect();
-            Ok(places.iter().map(|p| Some(TextLine { text: text.clone(), rect: *p, letters: Vec::clone(&letters) })).collect())
+            Ok(places
+                .iter()
+                .map(|p| {
+                    Some(TextLine { text: text.clone(), rect: *p, letters: Vec::clone(&letters) })
+                })
+                .collect())
         }
     }
 
@@ -249,7 +258,14 @@ mod tests {
         let video = video::open(&video::tests::uneven_video(folder.path())).unwrap();
         let said = Said { from_ms: 0, to_ms: 3000, text: "It is 4242 4242 4242 4242.".into() };
         let take = make(&video, vec![said], &CardReader, &|_| ()).unwrap();
-        assert!(!format!("{:?}{:?}", take.narration, take.moments.iter().map(|m| &m.line).collect::<Vec<_>>()).contains("4242"));
+        assert!(
+            !format!(
+                "{:?}{:?}",
+                take.narration,
+                take.moments.iter().map(|m| &m.line).collect::<Vec<_>>()
+            )
+            .contains("4242")
+        );
         assert_eq!(take.narration[0].text, "It is [card number hidden].");
         let screen = take.moments.iter().filter_map(|m| m.screen.as_ref()).next_back().unwrap();
         let picture = image::load_from_memory(&screen.png).unwrap().into_rgb8();
