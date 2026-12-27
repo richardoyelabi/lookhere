@@ -441,7 +441,7 @@ mod tests {
         });
         stop.update_timer(Some(Duration::from_secs(3)), None).into_result().unwrap();
         main_loop.run();
-        let sound = recorder.finish(writer).unwrap().sound;
+        let sound = recorder.finish(writer, "laptop".into()).unwrap().sound;
         let second = &sound[AUDIO_RATE..2 * AUDIO_RATE];
         let rises = second.windows(2).filter(|pair| pair[0] < 0.0 && pair[1] >= 0.0).count();
         assert!((435..=445).contains(&rises), "{rises} waves in a second");

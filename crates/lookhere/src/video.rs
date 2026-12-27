@@ -1,8 +1,9 @@
 //! Read a video through ffmpeg, as a separate program.
 
-use std::io::{BufReader, Read};
+use std::io::{BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -15,8 +16,25 @@ use crate::changes::{Gray, SAMPLES_PER_SECOND, WATCH_EDGE};
 pub const AUDIO_RATE: usize = 16_000;
 
 #[derive(Clone, Debug)]
+pub enum Source {
+    File(PathBuf),
+    /// A whole video file that was never on disk, such as a live recording.
+    Memory(Arc<Vec<u8>>),
+}
+
+impl Source {
+    /// How messages refer to it.
+    pub fn name(&self) -> String {
+        match self {
+            Self::File(path) => path.display().to_string(),
+            Self::Memory(_) => "the recording".into(),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
 pub struct Video {
-    pub path: PathBuf,
+    pub source: Source,
     pub duration_ms: u64,
     /// As shown, after any rotation.
     pub width: u32,
@@ -99,7 +117,7 @@ fn describe(path: &Path, json: &str, modified: Timestamp) -> Result<Video> {
     let tags = &probe.format.tags;
     let stem = path.file_stem().map_or("Recording".into(), |stem| stem.to_string_lossy());
     Ok(Video {
-        path: path.into(),
+        source: Source::File(path.into()),
         duration_ms: duration.as_millis() as u64,
         width,
         height,
@@ -219,15 +237,24 @@ impl Video {
         options: &[&str],
         read: impl FnOnce(std::process::ChildStdout) -> Result<()>,
     ) -> Result<()> {
-        let mut child = Command::new("ffmpeg")
-            .args(["-nostdin", "-v", "error", "-i"])
-            .arg(&self.path)
+        let mut command = Command::new("ffmpeg");
+        command.args(["-nostdin", "-v", "error", "-i"]);
+        match &self.source {
+            Source::File(path) => command.arg(path),
+            Source::Memory(_) => command.arg("pipe:0").stdin(Stdio::piped()),
+        };
+        let mut child = command
             .args(options)
             .arg("-")
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
             .context("could not run ffmpeg. Install ffmpeg first")?;
+        if let (Some(mut input), Source::Memory(bytes)) = (child.stdin.take(), &self.source) {
+            let bytes = bytes.clone();
+            // This stops early if ffmpeg does, which its own exit status explains.
+            std::thread::spawn(move || input.write_all(&bytes));
+        }
         let output = child.stdout.take().expect("stdout is piped");
         let mut errors = child.stderr.take().expect("stderr is piped");
         // A damaged file can print a lot, which would block ffmpeg if nobody read it.
@@ -245,7 +272,7 @@ impl Video {
         if !status.success() {
             bail!(
                 "ffmpeg could not read {}: {}",
-                self.path.display(),
+                self.source.name(),
                 String::from_utf8_lossy(&errors).trim()
             );
         }
@@ -303,6 +330,23 @@ pub mod tests {
             .unwrap();
         assert!(status.success());
         path
+    }
+
+    #[test]
+    fn a_video_in_memory_reads_like_a_file() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = open(&uneven_video(folder.path())).unwrap();
+        let bytes = std::fs::read(folder.path().join("uneven.mkv")).unwrap();
+        let memory = Video { source: Source::Memory(bytes.into()), ..file.clone() };
+        let watch = |video: &Video| {
+            let mut frames = Vec::new();
+            video.watch(|gray| frames.push(gray.pixels)).unwrap();
+            frames
+        };
+        assert_eq!(watch(&file), watch(&memory));
+        let damaged = Video { source: Source::Memory(vec![1; 1 << 20].into()), ..file };
+        let error = damaged.watch(|_| ()).unwrap_err().to_string();
+        assert!(error.contains("could not read the recording"), "{error}");
     }
 
     #[test]

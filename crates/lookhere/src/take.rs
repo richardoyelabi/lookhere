@@ -3,7 +3,6 @@
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{Cursor, Read};
-use std::path::Path;
 
 use anyhow::{Context, Result};
 use image::imageops::{self, FilterType};
@@ -18,7 +17,7 @@ use crate::moments::{Pause, Recording, Scene, guess_scale};
 use crate::redact;
 use crate::screen_text::{ReadText, read_screen};
 use crate::speech::Said;
-use crate::video::Video;
+use crate::video::{Source, Video};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Picture {
@@ -60,11 +59,21 @@ pub struct Highlight {
 }
 
 /// Four letters and digits that look random but are the same each time for the same recording.
-fn take_id(path: &Path) -> Result<String> {
+fn take_id(source: &Source) -> Result<String> {
+    const START: usize = 1 << 20;
     let mut start = Vec::new();
-    let file = File::open(path)?;
-    let size = file.metadata()?.len();
-    file.take(1 << 20).read_to_end(&mut start)?;
+    let size = match source {
+        Source::File(path) => {
+            let file = File::open(path)?;
+            let size = file.metadata()?.len();
+            file.take(START as u64).read_to_end(&mut start)?;
+            size
+        }
+        Source::Memory(bytes) => {
+            start.extend_from_slice(&bytes[..bytes.len().min(START)]);
+            bytes.len() as u64
+        }
+    };
     let digest = Sha256::new().chain_update(size.to_le_bytes()).chain_update(&start).finalize();
     // Letters that are easily confused are left out.
     let alphabet = b"abcdefghjkmnpqrstuvwxyz23456789";
@@ -109,7 +118,7 @@ pub fn make(
         Ok(())
     })?;
     drop(previous);
-    anyhow::ensure!(!scenes.is_empty(), "{} has no pictures", video.path.display());
+    anyhow::ensure!(!scenes.is_empty(), "{} has no pictures", video.source.name());
 
     let pauses: Vec<Pause> = changes
         .rests
@@ -138,7 +147,7 @@ pub fn make(
     .candidates();
     let choice = choose(candidates, &narration, video.duration_ms, scale, screen);
     say("Saving pictures");
-    let id = take_id(&video.path)?;
+    let id = take_id(&video.source)?;
     let left_out = choice.left_out;
     let moments = picture_moments(video, choice, &id, reader, &secrets)?;
     Ok(Take {
@@ -291,8 +300,14 @@ mod tests {
         let (a, b) = (folder.path().join("a"), folder.path().join("b"));
         std::fs::write(&a, "one").unwrap();
         std::fs::write(&b, "two").unwrap();
-        assert_eq!(take_id(&a).unwrap(), take_id(&a).unwrap());
-        assert_ne!(take_id(&a).unwrap(), take_id(&b).unwrap());
-        assert_eq!(take_id(&a).unwrap().len(), 4);
+        assert_eq!(
+            take_id(&Source::File(a.clone())).unwrap(),
+            take_id(&Source::File(a.clone())).unwrap()
+        );
+        assert_ne!(
+            take_id(&Source::File(a.clone())).unwrap(),
+            take_id(&Source::File(b.clone())).unwrap()
+        );
+        assert_eq!(take_id(&Source::File(a.clone())).unwrap().len(), 4);
     }
 }

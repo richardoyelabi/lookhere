@@ -8,8 +8,8 @@ use anyhow::{Context, Result};
 use jiff::tz::TimeZone;
 use lookhere::bundle::{Thread, free_folder};
 use lookhere::maker::Maker;
+use lookhere::models;
 use lookhere::take::Take;
-use lookhere::{models, video};
 use serde::Serialize;
 use tauri::async_runtime::spawn;
 use tauri::{AppHandle, Emitter, Manager};
@@ -342,7 +342,7 @@ impl App {
 
 fn finish(streams: Streams, recorder: Recorder, writer: Writer) -> Result<Recording> {
     let captured = streams.stop();
-    let recording = recorder.finish(writer);
+    let recording = recorder.finish(writer, crate::device_name());
     // What was captured before a problem is still worth keeping.
     if recording.is_err() {
         captured?;
@@ -351,11 +351,8 @@ fn finish(streams: Streams, recorder: Recorder, writer: Writer) -> Result<Record
 }
 
 fn make_take(recording: &Recording, with_speech: bool, say: &dyn Fn(&str)) -> Result<Take> {
-    let mut video = video::open(&recording.path())?;
-    video.device = crate::device_name();
-    video.started_at = recording.started_at;
     let sound: &[f32] = if with_speech { &recording.sound } else { &[] };
-    Maker::new(say).recorded(&video, sound, &recording.highlights)
+    Maker::new(say).recorded(&recording.video, sound, &recording.highlights)
 }
 
 /// Fetch the models before they are needed, so the first recording is not kept waiting.

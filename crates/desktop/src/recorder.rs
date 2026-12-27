@@ -1,9 +1,6 @@
 //! Collects pictures and sound from any system into a recording that stays in memory.
 
-use std::fs::File;
 use std::io::{ErrorKind, Read, Write};
-use std::os::fd::AsRawFd;
-use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
@@ -13,7 +10,7 @@ use anyhow::{Context, Result, ensure};
 use jiff::Timestamp;
 use lookhere::changes::SAMPLES_PER_SECOND;
 use lookhere::take::Highlight;
-use lookhere::video::AUDIO_RATE;
+use lookhere::video::{AUDIO_RATE, Source, Video};
 
 use crate::pointer::{Highlighter, Pointer};
 
@@ -57,18 +54,10 @@ struct Picture {
 }
 
 pub struct Recording {
-    video: File,
+    pub video: Video,
     /// At `AUDIO_RATE`, starting with the video.
     pub sound: Vec<f32>,
     pub highlights: Vec<Highlight>,
-    pub started_at: Timestamp,
-}
-
-impl Recording {
-    /// A path that ffmpeg can open while this recording exists.
-    pub fn path(&self) -> PathBuf {
-        format!("/proc/{}/fd/{}", std::process::id(), self.video.as_raw_fd()).into()
-    }
 }
 
 impl State {
@@ -83,18 +72,22 @@ impl State {
 }
 
 /// Writes frames until the recording ends, and returns the finished video.
-pub struct Writer(JoinHandle<Result<File>>);
+pub struct Writer(JoinHandle<Result<Encoded>>);
+
+#[derive(Default)]
+struct Encoded {
+    file: Vec<u8>,
+    width: u32,
+    height: u32,
+    duration_ms: u64,
+}
 
 impl Recorder {
     pub fn start() -> Result<(Self, Writer)> {
         let recorder = Self { shared: Arc::default() };
-        let video = File::from(rustix::fs::memfd_create(
-            "lookhere-recording",
-            rustix::fs::MemfdFlags::CLOEXEC,
-        )?);
         let writer = recorder.clone();
         let thread = std::thread::Builder::new().name("video-writer".into()).spawn(move || {
-            let result = writer.write_video(video);
+            let result = writer.write_video();
             // Whoever is recording needs to know that nothing more is being kept.
             writer.stop();
             result
@@ -181,16 +174,21 @@ impl Recorder {
         drop(self.shared.changed.wait_while(state, |state| state.ended.is_none()));
     }
 
-    fn write_video(&self, video: File) -> Result<File> {
+    fn write_video(&self) -> Result<Encoded> {
         let mut state = self.lock();
         while state.started.is_none() && state.ended.is_none() {
             state = self.shared.changed.wait(state).expect("no thread panics while holding this");
         }
-        let Some((started, _)) = state.started else { return Ok(video) };
+        let Some((started, _)) = state.started else { return Ok(Encoded::default()) };
         let (width, height) = (state.picture.width, state.picture.height);
         drop(state);
 
-        let mut encoder = encode(&video, width, height)?;
+        let mut encoder = encode(width, height)?;
+        let output = encoder.stdout.take().expect("stdout is piped");
+        let file = std::thread::spawn({
+            let recorder = self.clone();
+            move || recorder.keep(output)
+        });
         let mut frames = encoder.stdin.take().expect("stdin is piped");
         let mut pixels = Vec::new();
         let mut written = 0;
@@ -204,7 +202,6 @@ impl Recorder {
             let until = state.ended.unwrap_or_else(Instant::now);
             pixels.clone_from(&state.picture.pixels);
             state.pointer.draw(&mut pixels, width, height);
-            state.video_bytes = video.metadata()?.len();
             let ended = state.ended.is_some();
             if state.bytes() >= MOST_BYTES && !ended {
                 state.ended = Some(until);
@@ -221,13 +218,29 @@ impl Recorder {
         };
         drop(frames);
         finish(encoder)?;
+        let file = file.join().expect("keeping the video does not panic")?;
         match sent {
             Err(error) if error.kind() != ErrorKind::BrokenPipe => Err(error.into()),
-            _ => Ok(video),
+            _ => Ok(Encoded {
+                file,
+                width: width as u32,
+                height: height as u32,
+                duration_ms: u64::from(written) * FRAME.as_millis() as u64,
+            }),
         }
     }
 
-    pub fn finish(self, writer: Writer) -> Result<Recording> {
+    /// Hold the compressed video as it comes, and keep count of its size.
+    fn keep(&self, mut output: impl Read) -> std::io::Result<Vec<u8>> {
+        let mut file = Vec::new();
+        while output.by_ref().take(1 << 16).read_to_end(&mut file)? > 0 {
+            self.lock().video_bytes = file.len() as u64;
+        }
+        Ok(file)
+    }
+
+    /// `device` is what this computer is called.
+    pub fn finish(self, writer: Writer, device: String) -> Result<Recording> {
         self.stop();
         let video = writer.0.join().expect("the video writer does not panic")?;
         let mut state = self.lock();
@@ -236,17 +249,22 @@ impl Recorder {
             anyhow::bail!("The desktop did not send any pictures of the screen.");
         };
         Ok(Recording {
-            video,
+            video: Video {
+                source: Source::Memory(video.file.into()),
+                duration_ms: video.duration_ms,
+                width: video.width,
+                height: video.height,
+                started_at,
+                device,
+                has_sound: false,
+            },
             sound: state.sound.iter().map(|sample| f32::from(*sample) / 32767.0).collect(),
             highlights: std::mem::take(&mut state.highlighter).finish(end),
-            started_at,
         })
     }
 }
 
-/// ffmpeg writes to the memory file by path, because it goes back at the end to fill in the length.
-fn encode(video: &File, width: usize, height: usize) -> Result<Child> {
-    let target = format!("/proc/{}/fd/{}", std::process::id(), video.as_raw_fd());
+fn encode(width: usize, height: usize) -> Result<Child> {
     Command::new("ffmpeg")
         .args(["-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr0"])
         .args(["-video_size", &format!("{width}x{height}")])
@@ -254,9 +272,9 @@ fn encode(video: &File, width: usize, height: usize) -> Result<Child> {
         // Sharp enough to read small text from, and light enough to run beside other work.
         .args(["-c:v", "libvpx", "-deadline", "realtime", "-cpu-used", "8", "-threads", "4"])
         .args(["-crf", "8", "-b:v", "8M", "-qmax", "24", "-g", "150", "-pix_fmt", "yuv420p"])
-        .args(["-f", "matroska", &target])
+        .args(["-f", "matroska", "pipe:1"])
         .stdin(Stdio::piped())
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .context("Could not run ffmpeg. Install the ffmpeg package.")
@@ -291,7 +309,7 @@ mod tests {
         recorder.hear([0.5; 1600].into_iter());
         std::thread::sleep(Duration::from_millis(700));
         recorder.highlight(false);
-        let recording = recorder.finish(writer).unwrap();
+        let recording = recorder.finish(writer, "laptop".into()).unwrap();
 
         // What came before the first picture is dropped, and the gap before the second is silence.
         assert!((10_000..13_000).contains(&recording.sound.len()), "{}", recording.sound.len());
@@ -300,7 +318,7 @@ mod tests {
         assert_eq!(recording.highlights.len(), 1);
         assert_eq!(recording.highlights[0].path, [(100.0, 100.0), (160.0, 100.0)]);
 
-        let video = lookhere::video::open(&recording.path()).unwrap();
+        let video = &recording.video;
         assert_eq!((video.width, video.height), (320, 200));
         assert!((1400..1900).contains(&video.duration_ms), "{}", video.duration_ms);
         let mut frames = Vec::new();
@@ -325,13 +343,13 @@ mod tests {
         recorder.show(32, 100, 128, &plain([9; 4], 32, 100), false);
         // A buffer shorter than it claims is ignored.
         recorder.show(64, 64, 256, &[0; 10], false);
-        let recording = recorder.finish(writer).unwrap();
-        assert_eq!(lookhere::video::open(&recording.path()).unwrap().width, 64);
+        let recording = recorder.finish(writer, "laptop".into()).unwrap();
+        assert_eq!(recording.video.width, 64);
     }
 
     #[test]
     fn stopping_before_any_picture_is_an_error_not_a_hang() {
         let (recorder, writer) = Recorder::start().unwrap();
-        assert!(recorder.finish(writer).is_err());
+        assert!(recorder.finish(writer, "laptop".into()).is_err());
     }
 }
