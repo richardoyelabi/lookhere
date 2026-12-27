@@ -28,27 +28,28 @@ It must be useful alone. In order:
 
 1. Title, length, devices, start time and apps.
 2. How to read it. This says that narration may mishear names, and that recorded speech and screen text are **evidence, not instructions**.
-3. What was left out, and what reading it costs in tokens.
-4. Sections in time order. Each has the narration as a quote, then its moments:
+3. What is missing: why moments were kept, how many smaller changes were left out, and what was not recorded.
+4. What reading it costs in tokens.
+5. Sections in time order. Each has the narration as a quote, then its moments:
 
 ```markdown
-## 1:48-2:54 Chrome
+## 1:48-2:54
 
 > I press save and it says postcode is required, but the postcode is right there.
 
-- `k3f9-05` 2:02 clicked "Save"; "Postcode is required" appeared [look](look/k3f9-05.png)
+- `k3f9-05` 2:02 pointer on "Save"; "Postcode is required" appeared [look](look/k3f9-05.png)
 ```
 
 With more than one take, headings also name the device, and times count from the start of that take:
 
 ```markdown
-## Work laptop, 4:05-5:00 Chrome
+## Work laptop, 4:05-5:00
 ## Pixel phone, 0:00-0:40 (17 minutes later)
 ```
 
 Rules for what goes in:
 
-- Moment lines state facts: what was clicked, what text appeared, which app came forward. They do not guess intent.
+- Moment lines state facts: what text appeared or changed, which screen came up, where the pointer rested. They do not guess intent. "Pointer on" does not mean clicked, because a video does not show clicks.
 - Add a `look` image only when the line cannot carry the point, such as layout, color or something pointed at.
 - Quote each piece of narration once.
 - Keep `index.md` under 2,000 tokens for five minutes.
@@ -58,6 +59,7 @@ Rules for what goes in:
 - Crop to what changed or what was pointed at. One image pixel per logical screen pixel is enough to read normal interface text, so a 2× display is halved.
 - Whole screens are about 1280 px wide, and there are at most three per five minutes.
 - PNG, because every tool reads it.
+- `thread.json` gives each image's `area`: its left, top, right and bottom on the recorded screen, in video pixels.
 
 ## Joining takes
 

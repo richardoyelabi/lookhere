@@ -32,5 +32,6 @@ writeFileSync(join(out, "stills.txt"), lines.join("\n") + "\n");
 
 execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "concat", "-i", join(out, "stills.txt"),
   "-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono", "-vf", "fps=10,format=yuv420p", "-t", String(scenario.duration),
-  "-c:v", "libx264", "-preset", "ultrafast", "-crf", "16", "-c:a", "aac", join(out, "recording.mp4")], { stdio: "inherit" });
+  "-c:v", "libx264", "-preset", "ultrafast", "-crf", "16", "-c:a", "aac",
+  "-metadata", `creation_time=${scenario.started_at}`, join(out, "recording.mp4")], { stdio: "inherit" });
 console.log(join(out, "recording.mp4"));

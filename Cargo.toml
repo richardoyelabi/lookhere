@@ -1,0 +1,7 @@
+[workspace]
+members = ["crates/lookhere"]
+resolver = "3"
+
+# Reading text from images is about 20 times slower without optimization.
+[profile.dev.package."*"]
+opt-level = 3
