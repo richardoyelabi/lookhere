@@ -30,7 +30,7 @@ thread-<id>/
 
 Only `index.md` and `thread.json` are always present. The brief's starting layout had one `transcript.vtt`; this has one per take, so each file plays alongside its own recording and stays valid when a take moves to another thread or a clock is corrected.
 
-A bundle is **an export, not the app's storage**. Editing, deleting or moving a take in Lookhere writes the bundle again. A writer must build it in a temporary folder and rename it into place, so a reader never sees half of one. For sending as one file, zip the folder and name it `thread-<id>.lookhere.zip`. For sending by link, see [Links](#links).
+A bundle is **an export, not the app's storage**. Editing, deleting or moving a take in Lookhere writes the bundle again. A writer must build it in a temporary folder and rename it into place, so a reader never sees half of one. For sending as one file, zip the folder and name it `thread-<id>.lookhere.zip`. For chat assistants, see [Attachment edition](#attachment-edition).
 
 ## IDs
 
@@ -144,29 +144,27 @@ Three routes give the same answers:
 | The whole screen | `frames/<id>.webp` | `lookhere show <id> --size full` | `get_moment`, `size: "full"` |
 | Part of the screen, sharper | crop the frame | `lookhere show <id> --region 0.3,0.2,0.4,0.4` | `get_moment`, `region` |
 | Logs near a moment | the lines in `log_lines` | `lookhere logs <id> --window 5s` | `get_logs` |
-| A bundle from a link | open the link in a browser | `lookhere open <link>` | `open_link` |
 | A phrase that was said or shown | search `thread.json` | `lookhere find "postcode"` | `find` |
 | Every screen at a glance | not stored | `lookhere overview` | `get_overview` |
 
 `show` and `get_moment` return the moment's text, image and log lines in one call. Sizes are named `small`, `crop` and `full`.
 
-## Links
+## Attachment edition
 
-A bundle can be sent through a cloud service, which stores it encrypted for a limited time. A link does not change the bundle: once opened, it is the same folder.
+A chat assistant may accept one file and limit how many it can hold. The attachment edition is a smaller copy of the bundle for that case. **Its format is a proposal until it has been tried in the main assistants**; see [ADR 5](../adr/0005-attach-for-chat-assistants.md).
 
-**The package** is the zip above, encrypted with AES-256-GCM under a random 256-bit key made for that link. It is encrypted in numbered blocks, so a changed, missing, reordered or cut-off block makes the whole package fail to open. A key is never used for a second package. The exact byte layout is specified before the first release and reviewed by someone outside the project.
+```
+lookhere-<title>/
+  index.md
+  look/<id>.png      every look image, up to 6
+  screens/<id>.png   whole screens for up to 3 moments, about 1280 px wide
+```
 
-| Link | Address | Who can read it |
-|---|---|---|
-| Sealed, the default | `https://<domain>/t/<id>#<key>` | Whoever has the link. The server never receives the key |
-| Readable | `https://<domain>/o/<id>/<key>/index.md` | Whoever has the link, **and the server while it answers** |
-
-- `<id>` and `<key>` are random and unrelated to the thread ID. The whole address must stay under 250 characters, which is the limit of Claude's web fetch tool.
-- A readable link's `index.md` uses full addresses for files. Under each look image it adds the on-screen text of that crop, because many fetch tools return text only.
-- Opening a link that has expired or been deleted says so, and does not say what it held.
-- A reader must check the files it unpacks as in [Reading safely](#reading-safely), and must refuse packages that unpack to more than 1 GB.
-
-[ADR 5](../adr/0005-links-for-agents.md) explains the choice.
+- It is a zip with at most 10 files.
+- Its `index.md` has the same sections and IDs as the bundle's, with paths that work inside this edition. It lists what was left out and tells the reader to ask for a moment by ID.
+- When there are more look images than fit, keep those with the highest confidence and mark the others as left out.
+- Opening every file in it must cost no more than the token target for that recording's length.
+- A follow-up file for one moment has its own `index.md`, that moment's crop and whole screen, and its log lines.
 
 ## Reported cost
 
@@ -177,7 +175,7 @@ A bundle can be sent through a cloud service, which stores it encrypted for a li
 - Redaction happens before a bundle is written. A bundle must not contain password field contents, or card numbers, tokens and API keys that the redactor recognizes. Redaction can miss things, so the app shows the bundle for review before handoff.
 - A redacted area is a solid fill in images and `[redacted:<kind>]` in text.
 - A bundle never contains the original video or audio.
-- Making a bundle sends nothing. Sync starts when the user pairs devices, and a link is uploaded when the user asks for one.
+- Making a bundle sends nothing. Sync starts only when the user connects their own cloud account, and takes are encrypted before they are uploaded.
 
 ## Reading safely
 
