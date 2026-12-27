@@ -5,9 +5,11 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
+use crate::changes::SAMPLES_PER_SECOND;
 use crate::geometry::{Rect, union_all};
 use crate::screen_text::TextLine;
 use crate::speech::Said;
+use crate::take::Highlight;
 
 /// A screen that held still, with its text.
 #[derive(Clone, Debug)]
@@ -32,6 +34,7 @@ pub struct Pause {
 pub struct Recording<'a> {
     pub scenes: &'a [Scene],
     pub pauses: &'a [Pause],
+    pub highlights: &'a [Highlight],
     pub narration: &'a [Said],
     pub duration_ms: u64,
     pub width: f32,
@@ -58,6 +61,9 @@ pub struct Candidate {
 
 /// Candidates scoring less than this are counted but never listed.
 pub const WORTH_A_LINE: f32 = 1.0;
+
+/// Someone chose to highlight it, so it outranks anything noticed.
+const HIGHLIGHTED: f32 = 10.0;
 
 /// Changes to more of the screen than this, with mostly different text, are a new screen.
 const NEW_SCREEN: f32 = 0.2;
@@ -114,8 +120,9 @@ fn is_misread(a: &TextLine, b: &TextLine) -> bool {
 }
 
 fn is_clock(text: &str) -> bool {
-    static CLOCK: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(?i)^\d{1,2}[:.]\d{2}( ?[ap]m)?$").expect("valid pattern"));
+    static CLOCK: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)^(\d{1,2}[:.]\d{2}|(\p{L}{2,9}[.,]* )?(\p{L}{3,9}\.? \d{1,2}|\d{1,2}\.? \p{L}{3,9})[.,]* \d{1,2}:\d{2})( ?[ap]m)?$").expect("valid pattern")
+    });
     CLOCK.is_match(text.trim())
 }
 
@@ -259,6 +266,7 @@ fn name_screen(lines: &[&TextLine], height: f32) -> Option<String> {
     let title = lines
         .iter()
         .filter(|line| line.rect.center().1 < bar && letters(&line.text).chars().count() >= 6)
+        .filter(|line| !is_clock(&line.text))
         .max_by_key(|line| line.text.chars().count());
     let large = |line: &&&TextLine| {
         let named = line.text.chars().filter(|c| c.is_alphabetic()).count() >= 3;
@@ -330,6 +338,7 @@ impl Recording<'_> {
                 }
             })
             .collect();
+        found.extend(self.highlights.iter().map(|highlight| self.highlighted(highlight)));
         found.extend(self.pointing(&found));
         found.extend(self.spoken_without_change(&found));
         found.sort_by_key(|candidate| candidate.at_ms);
@@ -548,6 +557,60 @@ impl Recording<'_> {
         self.scenes.iter().rfind(|scene| scene.at_ms <= ms).unwrap_or(&self.scenes[0])
     }
 
+    /// Someone held the highlight shortcut, and may have drawn around or under something.
+    fn highlighted(&self, highlight: &Highlight) -> Candidate {
+        let scene = self.scene_at(highlight.to_ms);
+        let points = highlight.path.iter().map(|(x, y)| Rect::new(*x, *y, *x, *y));
+        let drawn = points.reduce(|area, point| area.union(&point));
+        let small = 24.0 * self.scale;
+        let (texts, look) = match drawn {
+            None => (Vec::new(), None),
+            Some(area) if area.width().max(area.height()) < small => {
+                let on = self.pointed_text(scene, area.center()).map(|(_, line)| line);
+                (on.into_iter().collect(), Some(self.pointed_area(scene, area.center())))
+            }
+            Some(area) => {
+                let near = area.grow(12.0 * self.scale);
+                let inside = |line: &&TextLine| is_readable(line) && near.overlap(&line.rect) > 0.0;
+                (scene.lines.iter().filter(inside).collect(), Some(near))
+            }
+        };
+        let texts: Vec<&TextLine> =
+            texts.into_iter().map(|line| self.uncovered(line, highlight.to_ms)).collect();
+        let texts = blocks(&texts, self.scale);
+        let what = if texts.is_empty() {
+            String::new()
+        } else {
+            format!(" {}", list(&texts, MOST_QUOTES))
+        };
+        let last = (self.duration_ms as usize * SAMPLES_PER_SECOND / 1000).saturating_sub(1);
+        Candidate {
+            at_ms: highlight.from_ms,
+            shot: (highlight.to_ms as usize * SAMPLES_PER_SECOND / 1000).min(last),
+            line: clip(&format!("highlighted by the speaker:{what}"), LONGEST_LINE)
+                .trim_end_matches(':')
+                .into(),
+            score: HIGHLIGHTED,
+            spoken_over: look.is_none().then_some(highlight.to_ms - highlight.from_ms),
+            look,
+            needs_screen: false,
+            new_screen: false,
+        }
+    }
+
+    /// The pointer hides letters of what it marks, so look for the same text before it got there.
+    fn uncovered<'s>(&'s self, line: &'s TextLine, at_ms: u64) -> &'s TextLine {
+        let part = letters(&line.text);
+        let whole = |other: &&TextLine| {
+            let text = letters(&other.text);
+            other.rect.overlap(&line.rect) > 0.0
+                && text.len() > part.len()
+                && (text.starts_with(&part) || text.ends_with(&part))
+        };
+        let before = self.scenes.iter().rev().skip_while(|scene| scene.at_ms > at_ms);
+        before.flat_map(|scene| &scene.lines).find(whole).unwrap_or(line)
+    }
+
     /// The pointer rested on something while someone talked. Dropped if something stronger happened
     /// meanwhile, as Clipy does.
     fn pointing(&self, others: &[Candidate]) -> Vec<Candidate> {
@@ -724,6 +787,7 @@ mod tests {
         Recording {
             scenes,
             pauses,
+            highlights: &[],
             narration,
             duration_ms: 60_000,
             width: 1000.0,
@@ -735,6 +799,51 @@ mod tests {
 
     fn pause(from_ms: u64, to_ms: u64, at: (f32, f32)) -> Pause {
         Pause { from_ms, to_ms, shot: from_ms as usize / 200 + 5, at }
+    }
+
+    #[test]
+    fn a_highlight_outranks_everything_and_quotes_what_was_marked() {
+        let scenes = [scene(0, page(), vec![WHOLE])];
+        let narration = [said(5000, 9000)];
+        let highlight = |path: &[(f32, f32)]| {
+            let highlights = [Highlight { from_ms: 5000, to_ms: 7000, path: path.to_vec() }];
+            let found = Recording {
+                scenes: &scenes,
+                pauses: &[pause(5200, 6800, (110.0, 210.0))],
+                highlights: &highlights,
+                narration: &narration,
+                duration_ms: 60_000,
+                width: 1000.0,
+                height: 800.0,
+                scale: 1.0,
+            }
+            .candidates();
+            assert_eq!(found.len(), 2, "the pause is the same event: {found:?}");
+            found[1].clone()
+        };
+        let resting = highlight(&[(110.0, 210.0)]);
+        assert_eq!(resting.line, "highlighted by the speaker: \"Postcode\"");
+        assert_eq!((resting.at_ms, resting.shot), (5000, 35));
+        assert!(resting.score > 5.0 && resting.look.is_some());
+        let drawn = highlight(&[(90.0, 190.0), (300.0, 190.0), (300.0, 320.0), (90.0, 320.0)]);
+        assert_eq!(drawn.line, "highlighted by the speaker: \"Postcode\", \"Save\"");
+        let unknown = highlight(&[]);
+        let mut covered = page();
+        covered[1] = text("ostcode", 108.0, 200.0);
+        let scenes = [scene(0, page(), vec![WHOLE]), scene(4000, covered, vec![])];
+        let marked = Recording {
+            scenes: &scenes,
+            pauses: &[],
+            highlights: &[],
+            narration: &[],
+            duration_ms: 60_000,
+            width: 1000.0,
+            height: 800.0,
+            scale: 1.0,
+        };
+        assert_eq!(marked.uncovered(&scenes[1].lines[1], 5000).text, "Postcode");
+        assert_eq!(unknown.line, "highlighted by the speaker");
+        assert_eq!((unknown.look, unknown.spoken_over), (None, Some(2000)));
     }
 
     #[test]
@@ -773,6 +882,20 @@ mod tests {
         assert_eq!(found[0].line, "starts on \"Address\"");
         assert_eq!(found[1].line, "screen became \"Customers\" in \"shop.example/customers\"");
         assert!(found[1].new_screen);
+    }
+
+    #[test]
+    fn a_clock_in_the_top_bar_is_not_news() {
+        for clock in
+            ["18:39", "9.05 am", "Dec 27 18:39", "Sun 27 Dec 18:39", "Sun, Dec 27, 9:41 PM"]
+        {
+            assert!(is_clock(clock), "{clock}");
+        }
+        for text in
+            ["Total 18.50", "Starts 18:39", "Meeting with the whole team 18:39", "18:39 Lunch"]
+        {
+            assert!(!is_clock(text), "{text}");
+        }
     }
 
     #[test]

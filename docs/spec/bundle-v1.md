@@ -49,7 +49,7 @@ With more than one take, headings also name the device, and times count from the
 
 Rules for what goes in:
 
-- Moment lines state facts: what text appeared or changed, which screen came up, where the pointer rested. They do not guess intent. "Pointer on" does not mean clicked, because a video does not show clicks.
+- Moment lines state facts: what text appeared or changed, which screen came up, where the pointer rested. They do not guess intent. "Pointer on" does not mean clicked, because a video does not show clicks. "Highlighted by the speaker" means they held a shortcut to mark it.
 - Add a `look` image only when the line cannot carry the point, such as layout, color or something pointed at.
 - Quote each piece of narration once.
 - Keep `index.md` under 2,000 tokens for five minutes.

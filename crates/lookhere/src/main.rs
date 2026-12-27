@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
-use lookhere::bundle::{Thread, free_folder};
+use lookhere::bundle::{Thread, free_folder, prompt};
 use lookhere::maker::Maker;
 
 use drive_commands::DriveCommand;
@@ -112,10 +112,7 @@ fn finish(thread: &Thread, out: Option<PathBuf>, zip: bool) -> Result<()> {
     }
     // The folder alone goes to standard output, so scripts can use it.
     if std::io::stdout().is_terminal() {
-        println!(
-            "\nPaste this to an agent:\nRead {}/index.md. It is a screen recording I made for you.",
-            folder.display()
-        );
+        println!("\nPaste this to an agent:\n{}", prompt(&folder));
     } else {
         println!("{}", folder.display());
     }
