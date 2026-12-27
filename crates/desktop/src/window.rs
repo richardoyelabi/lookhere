@@ -6,7 +6,7 @@ use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent, Wry};
 
 use crate::app::{App, Stage};
-use crate::handoff;
+use crate::platform;
 
 const WINDOW: &str = "main";
 const TRAY: &str = "tray";
@@ -99,5 +99,5 @@ pub fn update_tray(handle: &AppHandle, stage: &Stage) {
     let _ = tray.set_icon(Image::from_bytes(picture).ok());
     let _ = items.record.set_text(if recording { "Stop" } else { "Record" });
     let _ = items.record.set_enabled(!matches!(stage, Stage::Asking | Stage::Making { .. }));
-    let _ = items.send.set_enabled(recording && handoff::has_claude_code());
+    let _ = items.send.set_enabled(recording && platform::has_claude_code());
 }

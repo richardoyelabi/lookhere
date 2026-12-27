@@ -1,18 +1,10 @@
 //! Give a bundle to an agent.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
 use anyhow::{Context, Result};
 use lookhere::bundle::prompt;
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
-
-use crate::platform;
-
-/// Whether `claude-cli:` links open Claude Code. It sets that up the first time it is used.
-pub fn has_claude_code() -> bool {
-    platform::claude_handler().is_some_and(|handler| handler.exists())
-}
 
 /// Opens Claude Code in a terminal with the prompt typed in. The person still presses Enter.
 /// See https://code.claude.com/docs/en/deep-links
@@ -31,17 +23,9 @@ pub fn send_to_claude(bundle: &Path, project: Option<&PathBuf>) -> Result<()> {
     open(&claude_link(bundle, project.map(PathBuf::as_path)))
 }
 
-/// Open a folder or link with whatever the desktop uses for it.
+/// Open a folder or link with whatever the system uses for it.
 pub fn open(target: &str) -> Result<()> {
-    let mut opener = Command::new(platform::OPENER)
-        .arg(target)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .spawn()
-        .with_context(|| format!("Could not run {}.", platform::OPENER))?;
-    // It can last as long as what it opened, so do not wait here.
-    std::thread::spawn(move || opener.wait());
-    Ok(())
+    open::that_detached(target).with_context(|| format!("Could not open {target}"))
 }
 
 #[cfg(test)]

@@ -101,6 +101,58 @@ jobs:
           name: lookhere-${{ matrix.system }}
           path: target/release/bundle/dmg/*.dmg
 
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
+        shell: bash
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        id: ffmpeg
+        with:
+          path: crates/desktop/packaging/bin
+          key: ffmpeg-windows-${{ hashFiles('crates/desktop/packaging/ffmpeg.sh') }}
+      - if: steps.ffmpeg.outputs.cache-hit != 'true'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: >
+            git make diffutils perl mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-nasm
+            mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-zlib
+      - if: steps.ffmpeg.outputs.cache-hit != 'true'
+        shell: msys2 {0}
+        run: crates/desktop/packaging/ffmpeg.sh crates/desktop/packaging/bin
+      - run: echo "$(cygpath -w "$PWD/crates/desktop/packaging/bin")" >> "$GITHUB_PATH"
+        shell: bash
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - name: Make the installer
+        shell: bash
+        working-directory: crates/desktop
+        run: |
+          target=$(rustc -vV | sed -n 's/host: //p')
+          for name in ffmpeg ffprobe; do
+            cp "packaging/bin/$name.exe" "packaging/bin/$name-$target.exe"
+          done
+          npx --yes @tauri-apps/cli@2 build --ci --config packaging/windows/bundle.json -- --locked
+        env:
+          LOOKHERE_GOOGLE_CLIENT_ID: ${{ secrets.LOOKHERE_GOOGLE_CLIENT_ID }}
+          LOOKHERE_GOOGLE_CLIENT_SECRET: ${{ secrets.LOOKHERE_GOOGLE_CLIENT_SECRET }}
+      - name: Record with it
+        run: |
+          $installer = (Get-ChildItem target/release/bundle/nsis/*.exe).FullName
+          crates/desktop/packaging/windows/try.ps1 $installer "$env:RUNNER_TEMP/tried"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tried-windows
+          path: ${{ runner.temp }}/tried
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lookhere-windows
+          path: target/release/bundle/nsis/*.exe
+
   benchmark:
     runs-on: ubuntu-latest
     steps:

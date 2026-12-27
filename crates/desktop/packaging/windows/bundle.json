@@ -1,0 +1,13 @@
+{
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "externalBin": ["packaging/bin/ffmpeg", "packaging/bin/ffprobe"],
+    "resources": {
+      "../../LICENSE": "LICENSE.txt",
+      "../../docs/third-party.md": "third-party.md"
+    },
+    "windows": { "nsis": { "installMode": "currentUser" } }
+  }
+}

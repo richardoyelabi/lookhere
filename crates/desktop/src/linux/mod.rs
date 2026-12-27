@@ -15,9 +15,6 @@ pub use streams::Streams;
 
 use crate::keys::{Keys, Pressed};
 
-/// Opens a folder or link.
-pub const OPENER: &str = "xdg-open";
-
 /// Tell the desktop who we are, before anything else is asked of it.
 pub fn introduce(program: &Path) -> Result<()> {
     desktop_file::ensure(program)?;
@@ -34,8 +31,10 @@ pub async fn shortcuts(
     portal::shortcuts(on_keys, on_press).await
 }
 
-pub fn claude_handler() -> Option<PathBuf> {
-    Some(dirs::data_dir()?.join("applications/claude-code-url-handler.desktop"))
+/// Whether `claude-cli:` links open Claude Code.
+pub fn has_claude_code() -> bool {
+    let entry = "applications/claude-code-url-handler.desktop";
+    dirs::data_dir().is_some_and(|data| data.join(entry).exists())
 }
 
 /// What this computer is called in a bundle.

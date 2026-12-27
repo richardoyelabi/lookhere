@@ -2771,6 +2771,7 @@ dependencies = [
  "objc2-core-video",
  "objc2-foundation",
  "objc2-screen-capture-kit",
+ "open",
  "percent-encoding",
  "pipewire",
  "rfd",
@@ -2784,6 +2785,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "trash",
+ "windows",
 ]
 
 [[package]]
@@ -3451,6 +3453,7 @@ version = "5.4.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8d8c8b8e725ad26404d6896eb2f064294a0a7b4f1d9120210d85544684c4ca95"
 dependencies = [
+ "dunce",
  "is-wsl",
  "libc",
 ]

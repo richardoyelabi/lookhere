@@ -20,7 +20,13 @@ pub const AUDIO_RATE: usize = 16_000;
 pub fn tool(name: &str) -> Command {
     let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
     let ours = std::env::current_exe().ok().map(|program| program.with_file_name(&file));
-    Command::new(ours.filter(|path| path.is_file()).unwrap_or_else(|| file.into()))
+    #[allow(unused_mut)]
+    let mut command =
+        Command::new(ours.filter(|path| path.is_file()).unwrap_or_else(|| file.into()));
+    // Otherwise Windows opens a terminal for it.
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000);
+    command
 }
 
 #[derive(Clone, Debug)]

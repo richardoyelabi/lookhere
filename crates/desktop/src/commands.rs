@@ -45,7 +45,7 @@ pub fn view(app: State<'_, App>) -> View {
         keys: app.keys(),
         knows_screen: app.settings().screen.is_some(),
         starts_at_login: platform::starts_at_login(),
-        claude: handoff::has_claude_code(),
+        claude: platform::has_claude_code(),
         claude_folder: app.settings().claude_folder,
         drive: app.drive_view(),
     }

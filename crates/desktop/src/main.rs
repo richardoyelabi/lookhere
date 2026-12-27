@@ -1,15 +1,21 @@
 //! Lookhere for the desktop: press a shortcut, talk, stop, and hand over what you showed.
 
+// Otherwise Windows opens a terminal beside the window.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod app;
 mod commands;
 mod drive;
 mod handoff;
 mod keys;
 mod library;
-#[cfg(target_os = "macos")]
+#[cfg(not(target_os = "linux"))]
 mod microphone;
+#[cfg(not(target_os = "linux"))]
+mod native;
 #[cfg_attr(target_os = "linux", path = "linux/mod.rs")]
 #[cfg_attr(target_os = "macos", path = "macos/mod.rs")]
+#[cfg_attr(windows, path = "windows/mod.rs")]
 mod platform;
 mod pointer;
 mod recorder;
