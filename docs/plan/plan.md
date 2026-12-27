@@ -1,97 +1,59 @@
-# M0 plan
+# Plan
 
-Status: **draft for Richard's review**, revised 27 December 2026. Nothing beyond the drafts in this pull request gets built until the decisions at the end are made.
+Status: **draft for Richard's review**. Building starts once the token target below is agreed.
 
-## What changed in this revision
+## The first version
 
-Richard wants Lookhere completely free, with syncing through each person's own cloud rather than one he hosts, and Google Drive in the first release.
+1. Press record, talk, stop.
+2. Get one small text file with key screenshots. Give an agent the folder, or attach it to a chat.
+3. If Google Drive is connected, it is saved there too, and recordings from your other devices join it.
 
-- **No server of ours.** Takes are encrypted and pass through the user's own Google Drive. Hosting costs Richard nothing beyond a domain. See [ADR 4](../adr/0004-sync-through-your-own-drive.md).
-- **Recording needs no account.** A Google sign-in is needed only to join a second device.
-- **Phones can join without an app.** Scan a code on the laptop, sign in to Google in the phone's browser, pick the screen recording.
-- **Chat assistants get an attachment.** There are no links in the first release. A sample is ready to try, and its results decide the format. See [ADR 5](../adr/0005-attach-for-chat-assistants.md).
+It is free, with no Lookhere account and no server. What it offers that Clipy's free version does not is step 3.
 
-## What M0 delivers
+## Steps
 
-A contributor can clone the repository, run one command and see the token benchmark score the prototype against a fixed set of recordings, with the bundle spec and stack agreed.
+Each step ends with something Richard can use.
 
-| Item | State |
-|---|---|
-| Prior-art research | Done, in its own pull request |
-| Bundle spec, schema and worked example | Drafted here |
-| Stack, privacy, sync and sharing decisions | Drafted here, in [docs/adr](../adr) |
-| Prototype baseline | Measured on one recording, see [benchmark](../../benchmark/README.md) |
-| CI | Tests the spec, the example and the estimator |
-| Five more benchmark recordings | After approval |
-| Benchmark as a CI gate | After approval |
-| Rust workspace that builds on Linux, macOS and Windows | After approval |
-
-## What the baseline says
-
-A five-minute recording costs an agent **64,008 tokens** with the prototype: 30 images at 2,088 tokens each, plus about 1,400 tokens of text. The images are 98% of it. It pictures 10 of 11 key moments.
-
-The brief's estimate of 60k was right. The [benchmark page](../../benchmark/README.md) has the method and its limits, including that this is one synthetic recording.
-
-## Proposed targets
-
-For a five-minute recording on Claude's high-resolution tier, counting the index and every image it asks the reader to open:
-
-| Measure | Target | Prototype today |
-|---|---:|---:|
-| Tokens to read the handoff | **at most 6,400** | 64,008 |
-| Tokens for `index.md` alone | at most 2,000 | 1,368, but not usable alone |
-| Key moments found | **all** | 10 of 11 |
-| Growth allowed in one pull request | 5% per recording | |
-
-- **Why 6,400.** It is the 10× asked for. The hand-assembled example comes to about 2,100, which leaves room for software choosing less well than a person. Once M1 has real numbers, lower the limit to what it achieves.
-- **"Found"** means a moment inside the expected time window whose line contains the expected text, or whose look image covers the expected region.
-- **On smaller Claude models** images are capped, so the prototype costs 47,868 there and the same target is a 7.5× cut.
-- **Against Clipy**, the closest competitor, 6,400 is about a third of the 18,253 its importer costs on this recording, which pictured 3 of 11 moments.
-- **Fewer tokens must not mean worse answers.** A second score asks a model questions about each recording and checks its answers against the script. It runs on demand rather than on every pull request, because it costs money.
-
-## Remaining M0 work
-
-These four can run in parallel.
-
-1. **Recordings.** Add five fixtures: a non-developer documenting a task; a dense desktop app with small text; scrolling and video playing; a dev-mode session with noisy logs; and a laptop take followed by a phone take. One should be a real recording Richard is happy to publish.
-2. **Benchmark gate.** Score any bundle against a fixture, compare with stored results, fail CI on a missed moment or a regression. Add Clipy as a second baseline.
-3. **Estimator.** Move it to Rust with a pluggable interface. Calibrate text against Claude's token counter.
-4. **Workspace.** Rust crates, formatting, linting and tests on three systems, contributor guide.
-
-Done when CI runs all six fixtures on the prototype and publishes the table.
-
-## Later milestones, and what can run in parallel
-
-One change to the brief's order: **prove threads in M1, not M4.** Joining takes across devices is the strongest reason for Lookhere to exist, according to the prior-art research, so it should not wait behind three apps. In M1 this needs no pairing: import a laptop recording and a phone recording and get one bundle. **Drive sync is also in M1**, first in the CLI, so the riskiest assumption is tested early and every later surface gets it from the start. M4 becomes automatic joining and the faster same-Wi-Fi path.
-
-| Milestone | Parallel tracks | Must come first | Demo |
-|---|---|---|---|
-| **M1** Core and CLI | (a) video, speech and OCR input; (b) moment detection and cropping; (c) bundle writer, `show`, `find` and MCP; (d) redaction; (e) Drive sync and the phone page | The event types; a check that files from one Google client are visible to another | A phone video sent through Drive joins a laptop video as one thread, under the token target |
-| **M2** Desktop | (a) macOS; (b) Windows; (c) Linux; (d) tray, hotkey, review screen and first-run dev mode question; (e) Connect Google Drive, scan-to-add phone, attachment export | Capture interface from M1; attachment test results; Google production setup | Record on the laptop, scan a code to add the phone's video, hand it to an agent or a chat |
-| **M3** Extension | (a) Chromium capture; (b) Firefox capture; (c) page events and web dev mode | WebAssembly build of the core | Report a web bug with its failed request |
-| **M4** Automatic threads | (a) takes join the active thread by time; (b) same-Wi-Fi transfer; (c) moving takes between threads; (d) a second cloud provider if wanted | Security review of the encryption | Laptop and browser takes join on their own |
-| **M5** Mobile | (a) iOS; (b) Android | M4's protocol | Start on the laptop, finish on the phone |
-| **M6** Deeper dev mode | (a) desktop logs; (b) Android logs; (c) JavaScript SDK; (d) iOS logs | Log format from M3 | An app crash lined up with what was said |
-| **M7** Release | (a) installers and signing; (b) store listings; (c) docs site | Accounts and certificates | A non-developer installs all three and hands over one thread |
-
-M2 and M3 can overlap once M1's core is stable. M5's capture work can start during M4.
-
-Not testable in CI: iOS and Android on real hardware, global hotkeys, permission prompts, and real microphones. Each release needs a short manual checklist for these.
-
-## Decisions for Richard
-
-Settled in discussion: people's own cloud instead of a hosted one, Google Drive in the first release, and attachments instead of links for chat assistants.
-
-| # | Decision | Recommendation |
+| Step | What works at the end | Includes |
 |---|---|---|
-| 1 | Token targets | Approve 6,400 tokens with every key moment found, tightened after M1. It covers attachments too |
-| 2 | Milestone order: laptop and phone in one thread, with Drive sync, in M1 | Yes. It tests the main idea and the Google setup before any app exists |
-| 3 | Hold the raw recording in an encrypted temporary file while it is processed ([ADR 3](../adr/0003-encrypted-temporary-recording.md)) | Yes. "Redact before anything is written to disk" is not workable to the letter for long recordings; this keeps anything readable redacted |
-| 4 | An Anthropic API key for the benchmark | Yes, with a low spending limit, stored as a repository secret. Only published test recordings are sent. Without it, text counts stay estimates and answer quality goes unmeasured |
-| 5 | Buy a domain, and reserve `lookhere` on PyPI and npm | Yes. Google requires a home page and privacy policy on a domain Richard owns before a public release |
+| **1. Files in, bundle out** | `lookhere make laptop.mp4 phone.mp4` writes one bundle covering both | Speech, moment picking, cropping, hiding secrets, the benchmark in CI |
+| **2. Record on the desktop** | Press a hotkey or tray button, talk, stop, hand it over | One system first, Linux, because the prototype was built for it; then macOS and Windows. A look at the bundle before sharing, where any moment can be deleted |
+| **3. Google Drive** | A phone video shared to Drive joins a laptop recording | Connect Drive, save takes, Add from Drive. A take joins the last thread if it starts within 30 minutes, and can be moved |
 
-**One thing to do:** try the sample attachment in the assistants you use.
+**The first release is all three steps**, so Drive is there from the start. Steps 2 and 3 can be built at the same time once step 1 works.
 
-**Needed at the start of M1:** a Google Cloud project in testing mode, created by Richard. The steps will be written out then.
+## Later, in rough order
 
-Not needed yet: store accounts. Apple's comes first, for signing in M2, at $99 a year.
+Browser extension with dev mode for web pages, then phone apps, then dev mode for desktop and phone apps, then store listings. Each gets its own short plan when we reach it.
+
+Not planned until someone needs them: share links, same-Wi-Fi transfer, other clouds, an MCP server, and fetching detail by command. An agent can open the files itself.
+
+## Token target
+
+On a scripted five-minute recording, the prototype costs an agent **64,008 tokens** and shows 10 of 11 key moments. See [the benchmark](../../benchmark/README.md).
+
+**Proposed target: at most 6,400 tokens for five minutes, with every key moment found.** That is the 10× cut in the brief, and about a third of what Clipy's importer costs on the same recording. It counts opening every image as well as the text. A moment is found if its line or an image shows it.
+
+The hand-made example costs about 6,000 if everything is opened, and about 2,000 for the text and small images. It shows that the size is possible. Step 1 has to show that software can choose the moments.
+
+CI fails if a recording goes over the target or loses a moment. We start with the current test recording and add two in step 1: a dense desktop app with small text, and a laptop recording followed by a phone recording.
+
+## What Richard needs to decide
+
+1. **The token target.** I recommend 6,400.
+2. **Encryption of files in Drive**, set out in [decision record 4](../adr/0004-join-devices-through-google-drive.md). I recommend plain files. This is needed before step 3, not before starting.
+
+## What Richard will need to set up
+
+| When | What |
+|---|---|
+| Step 3 | A free Google Cloud project |
+| Before a public release | A domain, the `lookhere` names on PyPI and npm, and Apple's $99-a-year membership for a Mac app that opens without warnings |
+
+## Settled without asking
+
+- Rust core and Tauri desktop app ([1](../adr/0001-rust-core-native-capture.md)).
+- No language model writes the text ([2](../adr/0002-describe-moments-without-a-model.md)).
+- The raw recording stays in memory, so nothing unredacted is written to disk ([3](../adr/0003-keep-the-recording-in-memory.md)).
+- Threads across devices come first instead of in the brief's fourth milestone, because they are the main reason to build this.
+- No Anthropic API key for now. Image costs follow a published formula, and text estimates are good enough to compare versions.

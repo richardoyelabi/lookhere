@@ -10,11 +10,12 @@ One five-minute, 2560×1600 synthetic recording (`fixtures/harbor-5min`) with 11
 |---|---:|---:|---:|---:|---:|
 | Prototype, default settings | 30 at 1600×1000 | 62,640 | 1,368 | **64,008** | 10 of 11 |
 | Clipy CLI 0.29.0 importer | 8 at 1600×1000 | 16,704 | 1,549 | **18,253** | 3 of 11 |
-| Lookhere worked example | 6 crops | 875 | 1,189 | **2,064** | all 11 described, 6 pictured |
+| Lookhere example, text and crops | 6 crops | 875 | 1,165 | **2,040** | 6 of 11, all 11 described |
+| Lookhere example, everything | 6 crops, 3 screens | 4,877 | 1,165 | **6,042** | 9 of 11, all 11 described |
 
 Totals use Claude's high-resolution tier (Claude 4.7 and later). On the standard tier each image is capped at 1,568 tokens, so the prototype costs 47,868 and Clipy 13,949.
 
-**The Lookhere row is not a result.** A person chose its moments, crops and lines. It shows the format can be this small and its crops stay readable. It does not show that software can find those moments.
+**The Lookhere rows are not results.** A person chose its moments, crops and lines. They show the format can be this small and its crops stay readable. They do not show that software can find those moments.
 
 The prototype missed the "Address saved" message. Its detector found it, but the 30-image cap dropped it; with the cap raised to 37 it finds all 11 for 78.6k tokens.
 
