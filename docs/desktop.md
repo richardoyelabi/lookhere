@@ -2,7 +2,7 @@
 
 Press a shortcut, talk while you show something, and press it again. Lookhere makes a small bundle you can look over and hand to any agent.
 
-It runs on Linux with Wayland, and on [macOS](#on-a-mac). Windows comes next.
+It runs on Linux with Wayland, on [macOS](#on-a-mac), and on [Windows](#on-windows).
 
 ## Install
 
@@ -70,6 +70,20 @@ It works as above, with these differences:
 
 It was tested on GitHub's Macs, with simulated keys and pointer and a computer voice as the microphone. **Not tried yet:** a Mac someone uses, the permission questions, several monitors, and long recordings.
 
+## On Windows
+
+You need Windows 10 (version 1903) or later. Download `lookhere-windows` from the same [build](https://github.com/richardoyelabi/lookhere/actions/workflows/ci.yml?query=branch%3Amain) and run the installer. It needs no administrator.
+
+The app is not signed yet, so Windows may say it protected your PC. Press **More info**, then **Run anyway**.
+
+It works as at the top of this page, with these differences:
+
+- **It records the screen the pointer is on** when you start, and Windows draws a colored border around it. Nothing asks for permission.
+- **Stop** with the shortcut, the button near the clock, or by opening Lookhere again.
+- `ffmpeg` is [inside the app](third-party.md), so there is nothing else to install.
+
+It was tested on GitHub's Windows machines, with simulated keys and pointer. **Not tried yet:** a real computer, a microphone, several or scaled monitors, and long recordings.
+
 ## If something goes wrong
 
 - **"No speech was heard":** check that the right microphone is chosen in your sound settings.
@@ -84,6 +98,6 @@ sudo apt install cmake clang ffmpeg libwebkit2gtk-4.1-dev libpipewire-0.3-dev li
 cargo run -p lookhere-desktop
 ```
 
-On a Mac, `brew install cmake ffmpeg`, then the same `cargo run`. To make the app, follow the `mac` job in [`ci.yml`](../.github/workflows/ci.yml).
+On a Mac, `brew install cmake ffmpeg`, then the same `cargo run`. To make the app, follow the `mac` job in [`ci.yml`](../.github/workflows/ci.yml). The `windows` job there shows both for Windows, which also needs CMake and LLVM.
 
 For a Linux package: `cargo install cargo-deb`, then `cargo deb -p lookhere-desktop`.

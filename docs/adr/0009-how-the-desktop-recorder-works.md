@@ -8,7 +8,7 @@ Status: accepted, 2026-12-27. [Decision 5](0005-record-on-wayland-through-the-de
 portal ─► PipeWire ─► Recorder (memory) ─► core ─► bundle in the Lookhere folder ─► review ─► hand over
 ```
 
-- **The recorder knows nothing about Linux.** `recorder.rs` takes pictures, pointer moves and sound from anywhere. Everything that talks to the system is in `linux/` or `macos/`, and the rest of the app sees either one as `platform`.
+- **The recorder knows nothing about Linux.** `recorder.rs` takes pictures, pointer moves and sound from anywhere. Everything that talks to the system is in `linux/`, `macos/` or `windows/`, and the rest of the app sees one of them as `platform`. What macOS and Windows do the same way is in `native.rs`.
 - **Five pictures a second.** The core looks at five, so more would be thrown away. The desktop is asked for ten at most, and each is copied only when it is due. This keeps the load low on large screens.
 - **ffmpeg compresses the video as VP8 into memory.** Every distribution's ffmpeg can do that, including those that leave out H.264.
 - **Sound stays apart from the video**, as plain samples. It goes straight to speech recognition, so there is nothing to compress or line up later. Gaps are filled with silence to keep time.
