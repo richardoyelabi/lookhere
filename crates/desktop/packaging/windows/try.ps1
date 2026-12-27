@@ -58,6 +58,7 @@ foreach ($step in 0..40) {
 Release 0x48
 Wait 2
 Picture "2-recording"
+Get-Date -Format "HH:mm:ss"
 $text.Text = "Receipt`n`nThank you for order 4471`nIt arrives on Thursday"
 Wait 4
 Press 0x52
@@ -74,6 +75,7 @@ Wait 2
 Picture "3-review"
 Stop-Process $running
 Get-Content "$Results/app.log"
+Get-ChildItem -Recurse "$env:LOCALAPPDATA/lookhere", "$env:LOOKHERE_MODELS" -ErrorAction SilentlyContinue | Select-Object FullName, Length
 if (-not $made) { throw "No bundle was made." }
 Copy-Item -Recurse $made.Directory "$Results/bundle"
 $bundle = Get-Content -Raw $made.FullName

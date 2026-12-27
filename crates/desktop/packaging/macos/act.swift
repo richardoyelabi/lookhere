@@ -42,13 +42,16 @@ window.orderFrontRegardless()
 app.activate(ignoringOtherApps: true)
 wait(2)
 
+func say(_ text: String) { print(Date().formatted(date: .omitted, time: .standard), text) }
+
 let (r, h): (CGKeyCode, CGKeyCode) = (15, 4)
 press(r)
 wait(4)
 label.stringValue = pages[1]
+say("second page")
 let lookhere = NSWorkspace.shared.runningApplications.first { $0.localizedName == "Lookhere" }
-print("In front: \(NSWorkspace.shared.frontmostApplication?.localizedName ?? "nothing")")
-print("Lookhere is hidden: \(lookhere?.isHidden.description ?? "not found")")
+say("In front: \(NSWorkspace.shared.frontmostApplication?.localizedName ?? "nothing")")
+say("Lookhere is hidden: \(lookhere?.isHidden.description ?? "not found")")
 point(130)
 wait(3)
 key(h, down: true)
@@ -58,6 +61,9 @@ for step in 0..<40 {
 key(h, down: false)
 wait(3)
 label.stringValue = pages[2]
-wait(5)
+say("third page")
+wait(4)
+try Process.run(URL(fileURLWithPath: "/usr/sbin/screencapture"), arguments: ["-x", CommandLine.arguments[1]])
+wait(1)
 press(r)
 wait(1)

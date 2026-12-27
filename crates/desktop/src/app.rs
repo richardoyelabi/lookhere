@@ -98,6 +98,7 @@ impl App {
     }
 
     fn enter(&self, stage: Stage) {
+        eprintln!("{} {stage:?}", jiff::Zoned::now().strftime("%T"));
         self.lock().stage = stage;
         self.changed();
     }

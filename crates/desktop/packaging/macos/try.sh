@@ -30,7 +30,7 @@ trap 'kill $app 2>/dev/null || true; cat "$results/app.log"' EXIT
 sleep 8
 screencapture -x "$results/1-start.png"
 (sleep 5 && afplay "$results/talk.aiff") &
-"$results/act" &
+"$results/act" "$results/3-last-page.png" &
 actor=$!
 sleep 10
 screencapture -x "$results/2-recording.png"
@@ -42,10 +42,17 @@ for _ in $(seq 90); do
   sleep 1
 done
 sleep 2
-screencapture -x "$results/3-review.png"
+screencapture -x "$results/4-review.png"
 [ -n "$made" ] || { echo "No bundle was made."; exit 1; }
 cp -R "$(dirname "$made")" "$results/bundle"
 cat "$made"
+# TEMPORARY: what the screen showed
+cargo build -q --release --locked
+for shot in "$results"/[23]*.png; do
+  ffmpeg -v error -y -loop 1 -i "$shot" -t 2 -r 5 -c:v ffv1 /tmp/shot.mkv
+  target/release/lookhere make --out "/tmp/$(basename "$shot")" /tmp/shot.mkv >/dev/null 2>&1 || true
+  echo "$shot"; grep "^- " "/tmp/$(basename "$shot")/index.md" || true
+done
 for expected in "Order 4471 is waiting" "receipt is there" "Checkout\" became \"Receipt" \
   "ighlighted by the speaker: \"[^\"]*ostcode is not valid"; do
   grep -qi "$expected" "$made" || { echo "The bundle does not mention: $expected"; exit 1; }
