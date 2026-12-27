@@ -1,0 +1,734 @@
+{
+  "spec": "lookhere/1.0",
+  "id": "q7m2x4kd",
+  "title": "Orders walkthrough",
+  "created_at": "2026-12-27T09:20:11Z",
+  "generator": {
+    "name": "hand-assembled example",
+    "version": "0"
+  },
+  "summary": {
+    "text": "5:00 in Chrome and Invoice Designer, 11 moments.",
+    "source": "extracted"
+  },
+  "devices": [
+    {
+      "id": "work-laptop",
+      "name": "Work laptop",
+      "platform": "linux"
+    }
+  ],
+  "takes": [
+    {
+      "id": "k3f9",
+      "device": "work-laptop",
+      "surface": "desktop",
+      "started_at": "2026-12-27T09:14:02Z",
+      "duration_ms": 300000,
+      "clock": {
+        "offset_ms": 0,
+        "uncertainty_ms": 0,
+        "method": "reference"
+      },
+      "screen": {
+        "size": [
+          2560,
+          1600
+        ],
+        "scale": 2
+      },
+      "speech": {
+        "engine": "scripted",
+        "language": "en",
+        "human_reviewed": true
+      },
+      "transcript": "transcripts/k3f9.vtt",
+      "dev_mode": false,
+      "focus": [
+        {
+          "from_ms": 0,
+          "to_ms": 175000,
+          "app": "Chrome",
+          "window": "Harbor",
+          "tab": "Orders",
+          "url": "https://harbor.example/orders"
+        },
+        {
+          "from_ms": 175000,
+          "to_ms": 245000,
+          "app": "Invoice Designer",
+          "window": "invoice-template.idz"
+        },
+        {
+          "from_ms": 245000,
+          "to_ms": 300000,
+          "app": "Chrome",
+          "window": "Harbor",
+          "tab": "Customers",
+          "url": "https://harbor.example/customers"
+        }
+      ],
+      "gaps": [
+        {
+          "what": "logs",
+          "why": "dev mode was off"
+        }
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "take": "k3f9",
+      "from_ms": 0,
+      "to_ms": 45000,
+      "narration": "Okay, I'm going to walk through the orders screen and point out a few things that have been bothering me this week. So first, I open the filter here and pick unpaid. The list updates, that's fine, but look at this number at the top. It still says two hundred and forty eight orders. That should be the number of unpaid ones, not all of them.",
+      "moments": [
+        "k3f9-01"
+      ]
+    },
+    {
+      "take": "k3f9",
+      "from_ms": 45000,
+      "to_ms": 108000,
+      "narration": "Let me clear that. And if I scroll down it all looks normal. Now I'll open this order, the one for Marlow and Finch. When I click send reminder here, nothing happens. No message, no spinner, I can't tell if it sent. I'll click it again. Still nothing. The customer told me they got three emails, so it probably does send.",
+      "moments": [
+        "k3f9-02",
+        "k3f9-03"
+      ]
+    },
+    {
+      "take": "k3f9",
+      "from_ms": 108000,
+      "to_ms": 174000,
+      "narration": "Next one. I'll edit the address and change the street number. I press save and it says postcode is required, but the postcode is right there. I press save a second time without changing anything and now it goes through. But the page still shows the old address. It says twelve Tanner Row and I just changed it to fourteen. I have to reload to see it.",
+      "moments": [
+        "k3f9-04",
+        "k3f9-05",
+        "k3f9-06",
+        "k3f9-07"
+      ]
+    },
+    {
+      "take": "k3f9",
+      "from_ms": 174000,
+      "to_ms": 245000,
+      "narration": "Okay, over to the invoice designer, which is a separate app on my laptop. If I drag the logo down here, it sits right on top of the total. I'd expect it to snap or push things out of the way, because customers can't read what they owe. And then I export it to a PDF. It fails with this font error. I never picked that font, so I don't know what it wants me to do.",
+      "moments": [
+        "k3f9-08",
+        "k3f9-09",
+        "k3f9-10"
+      ]
+    },
+    {
+      "take": "k3f9",
+      "from_ms": 245000,
+      "to_ms": 300000,
+      "narration": "Back in the browser, last thing, on the customers page. Everything is in dollars except this one, Kestrel Joinery, which shows euros. They are a UK customer, so that's wrong too. That's everything. Thanks.",
+      "moments": [
+        "k3f9-11"
+      ]
+    }
+  ],
+  "moments": [
+    {
+      "id": "k3f9-01",
+      "take": "k3f9",
+      "at_ms": 20000,
+      "until_ms": 45000,
+      "line": "chose \"Unpaid\" in the filter menu; 25 rows disappeared",
+      "reasons": [
+        "input",
+        "change",
+        "pointing"
+      ],
+      "confidence": 0.9,
+      "look": true,
+      "crop": {
+        "path": "moments/k3f9-01.webp",
+        "size": [
+          420,
+          280
+        ],
+        "region": [
+          0.1406,
+          0.05,
+          0.3281,
+          0.35
+        ]
+      },
+      "frame": {
+        "path": "frames/k3f9-01.webp",
+        "size": [
+          2560,
+          1600
+        ],
+        "region": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "pointer": [
+        0.1875,
+        0.2275
+      ],
+      "input": {
+        "type": "click",
+        "role": "menuitem",
+        "text": "Unpaid"
+      },
+      "screen_text": {
+        "source": "accessibility",
+        "appeared": [
+          "Filter: Unpaid"
+        ],
+        "disappeared": [
+          "Filter"
+        ]
+      }
+    },
+    {
+      "id": "k3f9-02",
+      "take": "k3f9",
+      "at_ms": 65000,
+      "until_ms": 76500,
+      "line": "clicked row \"#4821\"; page became \"Order #4821 Unpaid\"",
+      "reasons": [
+        "input",
+        "navigation"
+      ],
+      "confidence": 0.8,
+      "crop": {
+        "path": "moments/k3f9-02.webp",
+        "size": [
+          560,
+          336
+        ],
+        "region": [
+          0.1406,
+          0.045,
+          0.4375,
+          0.42
+        ]
+      },
+      "frame": {
+        "path": "frames/k3f9-02.webp",
+        "size": [
+          2560,
+          1600
+        ],
+        "region": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "pointer": [
+        0.1875,
+        0.2375
+      ],
+      "input": {
+        "type": "click",
+        "role": "row",
+        "text": "#4821"
+      },
+      "screen_text": {
+        "source": "accessibility",
+        "appeared": [
+          "Order #4821 Unpaid",
+          "Send reminder",
+          "Edit address",
+          "Refund"
+        ],
+        "disappeared": [
+          "Orders 248 orders"
+        ]
+      }
+    },
+    {
+      "id": "k3f9-03",
+      "take": "k3f9",
+      "at_ms": 76500,
+      "until_ms": 108000,
+      "line": "clicked \"Send reminder\" twice; nothing on screen changed",
+      "reasons": [
+        "input",
+        "no_response",
+        "pointing"
+      ],
+      "confidence": 0.85,
+      "crop": {
+        "path": "moments/k3f9-03.webp",
+        "size": [
+          392,
+          168
+        ],
+        "region": [
+          0.1406,
+          0.05,
+          0.3063,
+          0.21
+        ]
+      },
+      "frame": {
+        "path": "frames/k3f9-03.webp",
+        "size": [
+          2560,
+          1600
+        ],
+        "region": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "pointer": [
+        0.207,
+        0.1475
+      ],
+      "input": {
+        "type": "click",
+        "count": 2,
+        "role": "button",
+        "text": "Send reminder"
+      }
+    },
+    {
+      "id": "k3f9-04",
+      "take": "k3f9",
+      "at_ms": 110000,
+      "until_ms": 121000,
+      "line": "clicked \"Edit address\"; dialog \"Edit address\" opened",
+      "reasons": [
+        "input",
+        "change"
+      ],
+      "confidence": 0.7,
+      "crop": {
+        "path": "moments/k3f9-04.webp",
+        "size": [
+          448,
+          308
+        ],
+        "region": [
+          0.3281,
+          0.225,
+          0.35,
+          0.385
+        ]
+      },
+      "frame": {
+        "path": "frames/k3f9-04.webp",
+        "size": [
+          2560,
+          1600
+        ],
+        "region": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "pointer": [
+        0.293,
+        0.1475
+      ],
+      "input": {
+        "type": "click",
+        "role": "button",
+        "text": "Edit address"
+      },
+      "screen_text": {
+        "source": "accessibility",
+        "appeared": [
+          "Edit address",
+          "Street",
+          "Postcode",
+          "Save",
+          "Cancel"
+        ],
+        "disappeared": []
+      }
+    },
+    {
+      "id": "k3f9-05",
+      "take": "k3f9",
+      "at_ms": 122000,
+      "until_ms": 141000,
+      "line": "clicked \"Save\"; \"Postcode is required\" appeared",
+      "reasons": [
+        "input",
+        "error",
+        "pointing"
+      ],
+      "confidence": 0.95,
+      "look": true,
+      "crop": {
+        "path": "moments/k3f9-05.webp",
+        "size": [
+          448,
+          308
+        ],
+        "region": [
+          0.3281,
+          0.225,
+          0.35,
+          0.385
+        ]
+      },
+      "frame": {
+        "path": "frames/k3f9-05.webp",
+        "size": [
+          2560,
+          1600
+        ],
+        "region": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "pointer": [
+        0.3789,
+        0.525
+      ],
+      "input": {
+        "type": "click",
+        "role": "button",
+        "text": "Save"
+      },
+      "screen_text": {
+        "source": "accessibility",
+        "appeared": [
+          "Postcode is required"
+        ],
+        "disappeared": []
+      }
+    },
+    {
+      "id": "k3f9-06",
+      "take": "k3f9",
+      "at_ms": 144000,
+      "until_ms": 147500,
+      "line": "\"Address saved\" appeared for 3.5 s after a second \"Save\"",
+      "reasons": [
+        "input",
+        "change"
+      ],
+      "confidence": 0.8,
+      "crop": {
+        "path": "moments/k3f9-06.webp",
+        "size": [
+          252,
+          112
+        ],
+        "region": [
+          0.8031,
+          0.86,
+          0.1969,
+          0.14
+        ]
+      },
+      "frame": {
+        "path": "frames/k3f9-06.webp",
+        "size": [
+          2560,
+          1600
+        ],
+        "region": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "pointer": [
+        0.3789,
+        0.525
+      ],
+      "input": {
+        "type": "click",
+        "role": "button",
+        "text": "Save"
+      },
+      "screen_text": {
+        "source": "accessibility",
+        "appeared": [
+          "Address saved"
+        ],
+        "disappeared": [
+          "Edit address"
+        ]
+      }
+    },
+    {
+      "id": "k3f9-07",
+      "take": "k3f9",
+      "at_ms": 149000,
+      "until_ms": 175000,
+      "line": "pointed at \"12 Tanner Row\" under \"Delivery address\"",
+      "reasons": [
+        "speech",
+        "pointing"
+      ],
+      "confidence": 0.75,
+      "look": true,
+      "crop": {
+        "path": "moments/k3f9-07.webp",
+        "size": [
+          476,
+          168
+        ],
+        "region": [
+          0.1406,
+          0.1625,
+          0.3719,
+          0.21
+        ]
+      },
+      "frame": {
+        "path": "frames/k3f9-07.webp",
+        "size": [
+          2560,
+          1600
+        ],
+        "region": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "pointer": [
+        0.2656,
+        0.3125
+      ]
+    },
+    {
+      "id": "k3f9-08",
+      "take": "k3f9",
+      "at_ms": 175000,
+      "until_ms": 185000,
+      "line": "switched to Invoice Designer, \"invoice-template.idz\"",
+      "reasons": [
+        "focus"
+      ],
+      "confidence": 0.8,
+      "crop": {
+        "path": "moments/k3f9-08.webp",
+        "size": [
+          784,
+          490
+        ],
+        "region": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ]
+      },
+      "frame": {
+        "path": "frames/k3f9-08.webp",
+        "size": [
+          2560,
+          1600
+        ],
+        "region": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "pointer": [
+        0.5938,
+        0.1625
+      ],
+      "screen_text": {
+        "source": "accessibility",
+        "appeared": [
+          "Invoice 4821",
+          "Total due: $426.50"
+        ],
+        "disappeared": []
+      }
+    },
+    {
+      "id": "k3f9-09",
+      "take": "k3f9",
+      "at_ms": 185800,
+      "until_ms": 213000,
+      "line": "dragged \"LOGO\" onto \"Total due: $426.50\"",
+      "reasons": [
+        "input",
+        "change",
+        "pointing"
+      ],
+      "confidence": 0.9,
+      "look": true,
+      "crop": {
+        "path": "moments/k3f9-09.webp",
+        "size": [
+          476,
+          252
+        ],
+        "region": [
+          0.3906,
+          0.425,
+          0.3719,
+          0.315
+        ]
+      },
+      "frame": {
+        "path": "frames/k3f9-09.webp",
+        "size": [
+          2560,
+          1600
+        ],
+        "region": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "pointer": [
+        0.5938,
+        0.5875
+      ],
+      "input": {
+        "type": "drag",
+        "text": "LOGO"
+      }
+    },
+    {
+      "id": "k3f9-10",
+      "take": "k3f9",
+      "at_ms": 221000,
+      "until_ms": 245000,
+      "line": "dialog \"Export failed\" appeared: Font \"Harbor Sans\" is not installed (error E-207).",
+      "reasons": [
+        "error",
+        "change",
+        "pointing"
+      ],
+      "confidence": 0.95,
+      "look": true,
+      "crop": {
+        "path": "moments/k3f9-10.webp",
+        "size": [
+          392,
+          196
+        ],
+        "region": [
+          0.3516,
+          0.375,
+          0.3063,
+          0.245
+        ]
+      },
+      "frame": {
+        "path": "frames/k3f9-10.webp",
+        "size": [
+          2560,
+          1600
+        ],
+        "region": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "pointer": [
+        0.9375,
+        0.085
+      ],
+      "screen_text": {
+        "source": "accessibility",
+        "appeared": [
+          "Export failed",
+          "Font \"Harbor Sans\" is not installed (error E-207).",
+          "Close"
+        ],
+        "disappeared": [
+          "Exporting invoice-template.pdf..."
+        ]
+      }
+    },
+    {
+      "id": "k3f9-11",
+      "take": "k3f9",
+      "at_ms": 263900,
+      "until_ms": 288000,
+      "line": "pointed at row \"Kestrel Joinery 9 €411.75\"",
+      "reasons": [
+        "pointing"
+      ],
+      "confidence": 0.8,
+      "look": true,
+      "crop": {
+        "path": "moments/k3f9-11.webp",
+        "size": [
+          784,
+          196
+        ],
+        "region": [
+          0.1406,
+          0.1625,
+          0.6125,
+          0.245
+        ]
+      },
+      "frame": {
+        "path": "frames/k3f9-11.webp",
+        "size": [
+          2560,
+          1600
+        ],
+        "region": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "pointer": [
+        0.0703,
+        0.15
+      ]
+    }
+  ],
+  "omitted": {
+    "candidates": 26,
+    "deleted_by_user": 0
+  },
+  "redactions": [],
+  "cost": {
+    "estimator": "claude-patches-28 + chars/3",
+    "tier": "high_resolution",
+    "calibrated": false,
+    "index": 1189,
+    "look": 875,
+    "handoff": 2064,
+    "all_crops": 1915,
+    "all_frames": 51678,
+    "transcript": 707,
+    "logs": 0,
+    "sections": [
+      306,
+      164,
+      515,
+      482,
+      303
+    ],
+    "other_tiers": {
+      "standard": 2064
+    }
+  }
+}
