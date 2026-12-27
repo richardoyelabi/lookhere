@@ -37,7 +37,7 @@ screencapture -x "$results/2-recording.png"
 wait $actor
 
 for _ in $(seq 90); do
-  made=$(find "$HOME/Documents/Lookhere" -name index.md 2>/dev/null | head -1)
+  made=$(find "$HOME/Documents/Lookhere" -name index.md 2>/dev/null | head -1 || true)
   [ -n "$made" ] && break
   sleep 1
 done
