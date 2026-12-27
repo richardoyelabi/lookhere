@@ -1,6 +1,6 @@
 # Lookhere bundle, version 1
 
-Status: **draft for review**. [Example](examples/orders-walkthrough/index.md). [Schema](bundle-v1.schema.json).
+Status: version 1.0, not yet released. [Example](examples/orders-walkthrough/index.md). [Schema](bundle-v1.schema.json).
 
 A bundle is one text file with a few screenshots. An agent opens the folder, or a person attaches it to a chat.
 

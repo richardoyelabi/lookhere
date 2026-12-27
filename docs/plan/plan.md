@@ -1,6 +1,6 @@
 # Plan
 
-Status: **draft for Richard's review**. Building starts once the token target below is agreed.
+Status: agreed, 27 December 2026.
 
 ## The first version
 
@@ -32,16 +32,18 @@ Not planned until someone needs them: share links, same-Wi-Fi transfer, other cl
 
 On a scripted five-minute recording, the prototype costs an agent **64,008 tokens** and shows 10 of 11 key moments. See [the benchmark](../../benchmark/README.md).
 
-**Proposed target: at most 6,400 tokens for five minutes, with every key moment found.** That is the 10× cut in the brief, and about a third of what Clipy's importer costs on the same recording. It counts opening every image as well as the text. A moment is found if its line or an image shows it.
+**Target: at most 6,400 tokens for five minutes, with every key moment found.** That is the 10× cut in the brief, and about a third of what Clipy's importer costs on the same recording. It counts opening every image as well as the text. A moment is found if its line or an image shows it.
 
 The hand-made example costs about 6,000 if everything is opened, and about 2,000 for the text and small images. It shows that the size is possible. Step 1 has to show that software can choose the moments.
 
 CI fails if a recording goes over the target or loses a moment. We start with the current test recording and add two in step 1: a dense desktop app with small text, and a laptop recording followed by a phone recording.
 
-## What Richard needs to decide
+## Decided by Richard, 27 December 2026
 
-1. **The token target.** I recommend 6,400.
-2. **Encryption of files in Drive**, set out in [decision record 4](../adr/0004-join-devices-through-google-drive.md). I recommend plain files. This is needed before step 3, not before starting.
+- **The token target** is at most 6,400 for a five-minute recording, with every key moment found.
+- **Files in Drive are plain**, without encryption of our own ([4](../adr/0004-join-devices-through-google-drive.md)).
+
+Still to come: Richard's test of the sample attachment in chat assistants. It may change how a bundle is attached, and does not hold up step 1.
 
 ## What Richard will need to set up
 
