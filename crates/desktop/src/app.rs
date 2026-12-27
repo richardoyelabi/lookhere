@@ -14,8 +14,8 @@ use serde::Serialize;
 use tauri::async_runtime::spawn;
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::linux::portal::{self, Keys, Pressed, Share};
-use crate::linux::streams::Streams;
+use crate::keys::{Keys, Pressed};
+use crate::platform::{self, Share, Streams};
 use crate::recorder::{Recorder, Recording, Writer};
 use crate::review::Open;
 use crate::settings::{self, Settings};
@@ -130,7 +130,7 @@ impl App {
                     Pressed::Highlight(held) => app.highlight(held),
                 }
             };
-            if let Err(error) = portal::shortcuts(on_keys, on_press).await {
+            if let Err(error) = platform::shortcuts(&handle, on_keys, on_press).await {
                 eprintln!("No shortcuts: {error:#}");
             }
         });
@@ -194,11 +194,11 @@ impl App {
         // Each one works once, so keep the new one.
         self.change_settings(|settings| settings.screen = share.token.clone())?;
         // The window is the only sign of recording on desktops that show none of their own.
-        if portal::shows_recording().await && window::hide(&self.handle) {
+        if platform::shows_recording().await && window::hide(&self.handle) {
             tokio::time::sleep(WINDOW_GONE).await;
         }
         let (recorder, writer) = Recorder::start()?;
-        let streams = Streams::start(share.remote().await?, share.node, recorder.clone())?;
+        let streams = share.record(recorder.clone()).await?;
         self.lock().recorder = Some(recorder.clone());
         self.enter(Stage::Recording);
 
@@ -342,7 +342,7 @@ impl App {
 
 fn finish(streams: Streams, recorder: Recorder, writer: Writer) -> Result<Recording> {
     let captured = streams.stop();
-    let recording = recorder.finish(writer, crate::device_name());
+    let recording = recorder.finish(writer, platform::device_name());
     // What was captured before a problem is still worth keeping.
     if recording.is_err() {
         captured?;

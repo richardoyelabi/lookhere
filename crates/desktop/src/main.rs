@@ -4,8 +4,13 @@ mod app;
 mod commands;
 mod drive;
 mod handoff;
+mod keys;
 mod library;
-mod linux;
+#[cfg(target_os = "macos")]
+mod microphone;
+#[cfg_attr(target_os = "linux", path = "linux/mod.rs")]
+#[cfg_attr(target_os = "macos", path = "macos/mod.rs")]
+mod platform;
 mod pointer;
 mod recorder;
 mod review;
@@ -16,7 +21,6 @@ use anyhow::Result;
 use tauri::{AppHandle, Manager};
 
 use app::{App, Stage};
-use linux::{desktop_file, portal};
 use settings::Settings;
 
 pub const APP_ID: &str = "io.github.richardoyelabi.Lookhere";
@@ -31,16 +35,6 @@ Usage: lookhere-desktop [toggle | send | --hidden]
              settings if it does not support app shortcuts
   send       Stop recording and open Claude Code with it
   --hidden   Start without a window, ready for the shortcut";
-
-/// What this computer is called in a bundle.
-pub fn device_name() -> String {
-    let pretty = std::fs::read_to_string("/etc/machine-info").ok().and_then(|text| {
-        let name = text.lines().find_map(|line| line.strip_prefix("PRETTY_HOSTNAME="))?;
-        Some(name.trim_matches('"').to_owned())
-    });
-    let plain = || rustix::system::uname().nodename().to_string_lossy().into_owned();
-    pretty.filter(|name| !name.is_empty()).unwrap_or_else(plain)
-}
 
 /// Act on how Lookhere was opened, whether or not it was already running.
 fn obey(handle: &AppHandle, argument: Option<&str>) {
@@ -59,15 +53,13 @@ fn set_up(handle: &AppHandle, argument: Option<&str>) -> Result<()> {
     let settings_path = settings::path()?;
     let settings = Settings::load(&settings_path).unwrap_or_else(|| {
         // The shortcut only works while Lookhere runs. The window has a switch for this.
-        if let Err(error) = desktop_file::start_at_login(&program, true) {
+        if let Err(error) = platform::start_at_login(&program, true) {
             eprintln!("Lookhere will not start at login: {error:#}");
         }
         Settings::default()
     });
     settings.save(&settings_path)?;
-    desktop_file::ensure(&program)?;
-    // This has to come before anything else is asked of the portal.
-    tauri::async_runtime::block_on(portal::introduce(APP_ID));
+    platform::introduce(&program)?;
 
     handle.manage(App::new(handle.clone(), settings));
     let visible = !matches!(argument, Some("--hidden" | "toggle"));
@@ -91,7 +83,10 @@ fn main() {
         Some("--version") => return println!("lookhere-desktop {}", env!("CARGO_PKG_VERSION")),
         Some(_) => return println!("{HELP}"),
     }
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(not(target_os = "linux"))]
+    let builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
+    builder
         .plugin(tauri_plugin_single_instance::init(|handle, arguments, _| {
             obey(handle, arguments.get(1).map(String::as_str));
         }))
@@ -123,6 +118,13 @@ fn main() {
             commands::open_story,
             commands::upload,
         ])
-        .run(tauri::generate_context!())
-        .expect("the window system works");
+        .build(tauri::generate_context!())
+        .expect("the window system works")
+        .run(|_handle, _event| {
+            // Clicking the icon in the Dock.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                obey(_handle, None);
+            }
+        });
 }

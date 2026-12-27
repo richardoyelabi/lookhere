@@ -7,10 +7,11 @@ use anyhow::{Context, Result};
 use lookhere::bundle::prompt;
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 
-/// Claude Code adds this the first time it is used, so that `claude-cli:` links open it.
+use crate::platform;
+
+/// Whether `claude-cli:` links open Claude Code. It sets that up the first time it is used.
 pub fn has_claude_code() -> bool {
-    let entry = "applications/claude-code-url-handler.desktop";
-    dirs::data_dir().is_some_and(|data| data.join(entry).exists())
+    platform::claude_handler().is_some_and(|handler| handler.exists())
 }
 
 /// Opens Claude Code in a terminal with the prompt typed in. The person still presses Enter.
@@ -32,12 +33,12 @@ pub fn send_to_claude(bundle: &Path, project: Option<&PathBuf>) -> Result<()> {
 
 /// Open a folder or link with whatever the desktop uses for it.
 pub fn open(target: &str) -> Result<()> {
-    let mut opener = Command::new("xdg-open")
+    let mut opener = Command::new(platform::OPENER)
         .arg(target)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .spawn()
-        .context("Could not run xdg-open. Install the xdg-utils package.")?;
+        .with_context(|| format!("Could not run {}.", platform::OPENER))?;
     // It can last as long as what it opened, so do not wait here.
     std::thread::spawn(move || opener.wait());
     Ok(())

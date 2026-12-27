@@ -1,7 +1,7 @@
 //! Collects pictures and sound from any system into a recording that stays in memory.
 
 use std::io::{ErrorKind, Read, Write};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -10,7 +10,7 @@ use anyhow::{Context, Result, ensure};
 use jiff::Timestamp;
 use lookhere::changes::SAMPLES_PER_SECOND;
 use lookhere::take::Highlight;
-use lookhere::video::{AUDIO_RATE, Source, Video};
+use lookhere::video::{self, AUDIO_RATE, Source, Video};
 
 use crate::pointer::{Highlighter, Pointer};
 
@@ -265,7 +265,7 @@ impl Recorder {
 }
 
 fn encode(width: usize, height: usize) -> Result<Child> {
-    Command::new("ffmpeg")
+    video::tool("ffmpeg")
         .args(["-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr0"])
         .args(["-video_size", &format!("{width}x{height}")])
         .args(["-framerate", &SAMPLES_PER_SECOND.to_string(), "-i", "pipe:0"])

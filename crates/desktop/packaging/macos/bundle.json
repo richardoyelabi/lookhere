@@ -1,0 +1,18 @@
+{
+  "bundle": {
+    "active": true,
+    "targets": ["dmg"],
+    "category": "DeveloperTool",
+    "copyright": "MIT license",
+    "externalBin": ["packaging/bin/ffmpeg", "packaging/bin/ffprobe"],
+    "resources": {
+      "../../LICENSE": "LICENSE",
+      "../../docs/third-party.md": "third-party.md"
+    },
+    "macOS": {
+      "minimumSystemVersion": "13.0",
+      "signingIdentity": "-",
+      "entitlements": "packaging/macos/entitlements.plist"
+    }
+  }
+}

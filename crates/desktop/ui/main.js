@@ -50,6 +50,8 @@ function home(view) {
     if (keys.highlight) {
       how.append(" Hold ", make("kbd", { textContent: keys.highlight }), " to highlight what you mean.");
     }
+  } else if (view.system === "macos") {
+    how.append("Another app has the keys Lookhere uses, so stop from the button in the menu bar.");
   } else {
     how.append(
       "Open Lookhere again to stop. To use a key, set one for “lookhere-desktop toggle” in your desktop’s keyboard settings.",
@@ -267,10 +269,13 @@ function review(view) {
 
 const screens = {
   idle: home,
-  asking: () => [
-    make("h1", { textContent: "Choose a screen" }),
-    make("p", { className: "quiet", textContent: "Your desktop is asking what to share. It remembers the answer." }),
-  ],
+  asking: (view) =>
+    view.system === "macos"
+      ? [make("h1", { textContent: "Getting ready" })]
+      : [
+          make("h1", { textContent: "Choose a screen" }),
+          make("p", { className: "quiet", textContent: "Your desktop is asking what to share. It remembers the answer." }),
+        ],
   recording,
   making,
   review,

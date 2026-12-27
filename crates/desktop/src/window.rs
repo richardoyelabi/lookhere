@@ -37,6 +37,8 @@ pub fn create(handle: &AppHandle, visible: bool) -> tauri::Result<()> {
 
 pub fn show(handle: &AppHandle) {
     if let Some(window) = handle.get_webview_window(WINDOW) {
+        #[cfg(target_os = "macos")]
+        let _ = handle.show();
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
@@ -46,7 +48,12 @@ pub fn show(handle: &AppHandle) {
 /// Whether there was anything to hide.
 pub fn hide(handle: &AppHandle) -> bool {
     let window = handle.get_webview_window(WINDOW);
-    window.is_some_and(|window| window.is_visible().unwrap_or(true) && window.hide().is_ok())
+    let hidden =
+        window.is_some_and(|window| window.is_visible().unwrap_or(true) && window.hide().is_ok());
+    // Otherwise the app being shown would not be in front.
+    #[cfg(target_os = "macos")]
+    let _ = handle.hide();
+    hidden
 }
 
 pub fn create_tray(handle: &AppHandle) -> tauri::Result<()> {

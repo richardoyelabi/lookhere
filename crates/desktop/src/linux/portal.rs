@@ -9,6 +9,10 @@ use ashpd::desktop::screencast::{CursorMode, Screencast, SelectSourcesOptions, S
 use ashpd::desktop::{PersistMode, ResponseError, Session};
 use futures_util::StreamExt;
 
+use super::streams::Streams;
+use crate::keys::{Keys, Pressed};
+use crate::recorder::Recorder;
+
 const RECORD: &str = "record";
 const HIGHLIGHT: &str = "highlight";
 
@@ -26,7 +30,7 @@ pub async fn introduce(app_id: &str) {
 pub struct Share {
     portal: Screencast,
     session: Session<Screencast>,
-    pub node: u32,
+    node: u32,
     /// Gives the same screen next time without asking.
     pub token: Option<String>,
 }
@@ -67,8 +71,10 @@ impl Share {
         Ok(Some(Self { portal, session, node, token }))
     }
 
-    pub async fn remote(&self) -> Result<OwnedFd> {
-        Ok(self.portal.open_pipe_wire_remote(&self.session, Default::default()).await?)
+    pub async fn record(&self, recorder: Recorder) -> Result<Streams> {
+        let remote: OwnedFd =
+            self.portal.open_pipe_wire_remote(&self.session, Default::default()).await?;
+        Streams::start(remote, self.node, recorder)
     }
 
     /// Wait for the desktop to end it, such as from its own stop button.
@@ -86,19 +92,6 @@ impl Share {
         // Already closed if the desktop ended it.
         let _ = self.session.close().await;
     }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Pressed {
-    Record,
-    Highlight(bool),
-}
-
-/// The keys the person agreed to, as their desktop writes them.
-#[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
-pub struct Keys {
-    pub record: Option<String>,
-    pub highlight: Option<String>,
 }
 
 /// Ask for the shortcuts, say which keys they got, then report presses for as long as the app runs.

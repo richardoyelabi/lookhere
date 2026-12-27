@@ -55,6 +55,52 @@ jobs:
             target/debian/*.deb
             target/generate-rpm/*.rpm
 
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Apple and Intel processors.
+        system: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.system }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        id: ffmpeg
+        with:
+          path: crates/desktop/packaging/bin
+          key: ffmpeg-${{ matrix.system }}-${{ hashFiles('crates/desktop/packaging/ffmpeg.sh') }}
+      - if: steps.ffmpeg.outputs.cache-hit != 'true'
+        run: |
+          which nasm pkg-config || brew install --quiet nasm pkgconf
+          crates/desktop/packaging/ffmpeg.sh crates/desktop/packaging/bin
+      - run: echo "$PWD/crates/desktop/packaging/bin" >> "$GITHUB_PATH"
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - name: Make the app
+        working-directory: crates/desktop
+        run: |
+          target=$(rustc -vV | sed -n 's/host: //p')
+          for name in ffmpeg ffprobe; do cp "packaging/bin/$name" "packaging/bin/$name-$target"; done
+          npx --yes @tauri-apps/cli@2 build --ci --config packaging/macos/bundle.json -- --locked
+        env:
+          LOOKHERE_GOOGLE_CLIENT_ID: ${{ secrets.LOOKHERE_GOOGLE_CLIENT_ID }}
+          LOOKHERE_GOOGLE_CLIENT_SECRET: ${{ secrets.LOOKHERE_GOOGLE_CLIENT_SECRET }}
+      - name: Record with it
+        run: crates/desktop/packaging/macos/try.sh target/release/bundle/dmg/*.dmg /tmp/tried
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tried-${{ matrix.system }}
+          path: /tmp/tried
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lookhere-${{ matrix.system }}
+          path: target/release/bundle/dmg/*.dmg
+
   benchmark:
     runs-on: ubuntu-latest
     steps:

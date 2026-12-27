@@ -15,6 +15,14 @@ use crate::changes::{Gray, SAMPLES_PER_SECOND, WATCH_EDGE};
 
 pub const AUDIO_RATE: usize = 16_000;
 
+/// `ffmpeg` or `ffprobe`. Apps bring their own beside the program, where there is no package manager
+/// to install it.
+pub fn tool(name: &str) -> Command {
+    let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
+    let ours = std::env::current_exe().ok().map(|program| program.with_file_name(&file));
+    Command::new(ours.filter(|path| path.is_file()).unwrap_or_else(|| file.into()))
+}
+
 #[derive(Clone, Debug)]
 pub enum Source {
     File(PathBuf),
@@ -132,7 +140,7 @@ pub fn open(path: &Path) -> Result<Video> {
     let modified = std::fs::metadata(path)
         .and_then(|data| data.modified())
         .with_context(|| format!("could not open {}", path.display()))?;
-    let output = Command::new("ffprobe")
+    let output = tool("ffprobe")
         .args(["-v", "error", "-of", "json", "-show_format", "-show_streams"])
         .arg(path)
         .output()
@@ -237,7 +245,7 @@ impl Video {
         options: &[&str],
         read: impl FnOnce(std::process::ChildStdout) -> Result<()>,
     ) -> Result<()> {
-        let mut command = Command::new("ffmpeg");
+        let mut command = tool("ffmpeg");
         command.args(["-nostdin", "-v", "error", "-i"]);
         match &self.source {
             Source::File(path) => command.arg(path),
@@ -324,7 +332,7 @@ pub mod tests {
         let status = Command::new("ffmpeg")
             .args(["-v", "error", "-f", "lavfi", "-i", "color=black:s=320x200:r=1/2:d=2"])
             .args(["-f", "lavfi", "-i", "color=white:s=320x200:r=1/2:d=2"])
-            .args(["-filter_complex", "[0][1]concat", "-c:v", "libx264", "-t", "4"])
+            .args(["-filter_complex", "[0][1]concat", "-c:v", "ffv1", "-t", "4"])
             .arg(&path)
             .status()
             .unwrap();
