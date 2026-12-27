@@ -60,7 +60,9 @@ function home(view) {
       "section",
       { className: "start" },
       make("h1", { textContent: "Show it and say it" }),
-      make("p", { textContent: "Record your screen while you talk. Nothing leaves this computer until you share it." }),
+      make("p", { textContent: view.drive?.connected
+          ? "Record your screen while you talk. Once you have looked it over, it is saved to your Google Drive."
+          : "Record your screen while you talk. Nothing leaves this computer until you share it." }),
       button("Record", () => ask("toggle"), "main record"),
       how,
     ),
@@ -76,6 +78,7 @@ function home(view) {
     );
     parts.push(make("h2", { textContent: "Recent" }), make("ul", { className: "list" }, ...entries));
   }
+  if (view.drive) parts.push(...drive(view.drive));
   const login = make("input", {
     type: "checkbox",
     checked: view.starts_at_login,
@@ -95,6 +98,53 @@ function home(view) {
   settings.append(button("Quit Lookhere", () => ask("quit")));
   parts.push(make("h2", { textContent: "Settings" }), settings);
   return parts;
+}
+
+function drive(drive) {
+  const section = make("section", { className: "settings" });
+  const row = make("div", { className: "row" });
+  if (!drive.connected) {
+    section.append(
+      make("p", {
+        className: "quiet",
+        textContent:
+          "Join recordings from your phone and other computers through your own Google Drive. Lookhere sees only files it makes and videos you pick. Google stores them and could technically read them.",
+      }),
+    );
+  }
+  if (drive.busy) section.append(make("p", { role: "status", textContent: drive.busy }));
+  if (drive.problem) section.append(make("p", { role: "status", textContent: drive.problem[0].toUpperCase() + drive.problem.slice(1) }));
+  if (drive.asking) {
+    row.append(button("Cancel", () => ask("stop_asking")));
+  } else if (drive.free) {
+    if (!drive.connected) row.append(button("Connect Google Drive", () => ask("connect_drive")));
+    row.append(button("Add a phone video from Drive", () => ask("add_from_drive")));
+    if (drive.connected) {
+      row.append(button("Show what is in Drive", () => ask("list_drive")));
+      if (drive.waiting > 0 && !drive.busy) row.append(button("Save to Drive again", () => ask("upload")));
+      row.append(button("Disconnect", () => ask("disconnect_drive", {}, "Disconnected. Your files stay in Drive.")));
+    }
+  }
+  section.append(row);
+  if (drive.stories) {
+    const entries = drive.stories.map((story) =>
+      make(
+        "li",
+        {},
+        button(story.title, () => ask("open_story", { link: story.link }), "link"),
+        make("span", {
+          className: "quiet",
+          textContent: `${story.recordings === 1 ? "1 recording" : `${story.recordings} recordings`}, ${when(story.started_at)}`,
+        }),
+      ),
+    );
+    section.append(
+      entries.length > 0
+        ? make("ul", { className: "list" }, ...entries)
+        : make("p", { className: "quiet", textContent: "There are no recordings in Drive yet." }),
+    );
+  }
+  return [make("h2", { textContent: "Google Drive" }), section];
 }
 
 function claudeFolder(view) {
@@ -144,10 +194,10 @@ function failed(view) {
 }
 
 /** Asks for a second press, because it takes the whole recording away. */
-function deleteAll() {
+function deleteAll(inDrive) {
   const node = button("Delete", () => {
     if (node.dataset.sure) {
-      ask("delete_all", {}, "Moved to the trash");
+      ask("delete_all", {}, inDrive ? "Moved to the trash. A copy already in Drive stays there." : "Moved to the trash");
     } else {
       node.dataset.sure = "yes";
       node.textContent = "Move it all to the trash?";
@@ -192,7 +242,7 @@ function review(view) {
   actions.append(
     button("Save zip for a chat", () => ask("save_zip", {}, "Saved. Attach it to any chat.")),
     button("Open folder", () => ask("open_folder")),
-    deleteAll(),
+    deleteAll(view.drive?.connected),
   );
   const parts = [
     button("‹ Back", () => ask("close_review"), "link"),
@@ -244,4 +294,6 @@ async function refresh() {
 }
 
 await listen("changed", refresh);
+// Only the first screen shows Drive, and redrawing a review would interrupt typing.
+await listen("drive", () => shown === "idle" && refresh());
 refresh();

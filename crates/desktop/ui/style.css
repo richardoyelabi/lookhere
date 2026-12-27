@@ -218,3 +218,7 @@ kbd {
   background: var(--text);
   color: var(--back);
 }
+
+.settings .list {
+  justify-self: stretch;
+}

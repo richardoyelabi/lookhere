@@ -37,7 +37,7 @@ The screen you chose, your default microphone and where the pointer is. It does 
 
 - **The video and sound stay in memory.** They are gone once the bundle is made, and are never written to disk by Lookhere.
 - **Card numbers and secret keys are hidden** in text and pictures where Lookhere recognizes them. It can miss some, so look before you share.
-- **Nothing is sent anywhere** until you hand it over.
+- **Nothing is sent anywhere** until you hand it over. If you [connect Google Drive](google-drive.md), a recording is also saved there once you have looked it over.
 - Lookhere starts when you log in, so the shortcut works. It records nothing until you press it. There is a switch for this under Settings.
 
 ## Desktops

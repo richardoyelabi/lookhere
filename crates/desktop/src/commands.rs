@@ -6,6 +6,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 
 use crate::app::{App, Stage};
+use crate::drive::DriveView;
 use crate::linux::portal::{self, Keys};
 use crate::linux::{self, desktop_file};
 use crate::review::{Part, Review};
@@ -28,6 +29,7 @@ pub struct View {
     claude: bool,
     claude_folder: Option<PathBuf>,
     recent: Vec<library::Entry>,
+    drive: Option<DriveView>,
 }
 
 #[tauri::command(async)]
@@ -44,6 +46,7 @@ pub fn view(app: State<'_, App>) -> View {
         starts_at_login: desktop_file::starts_at_login(),
         claude: handoff::has_claude_code(),
         claude_folder: app.settings().claude_folder,
+        drive: app.drive_view(),
     }
 }
 
@@ -98,14 +101,16 @@ pub fn delete_all(app: State<'_, App>) -> Answer<()> {
     let mut paths = vec![folder];
     paths.extend(zip.exists().then_some(zip));
     trash::delete_all(paths).map_err(|error| error.to_string())?;
-    app.close_review();
+    app.leave_review();
     Ok(())
 }
 
 #[tauri::command]
 pub fn copy_prompt(handle: AppHandle, app: State<'_, App>) -> Answer<()> {
     let prompt = app.with_open(|open| lookhere::bundle::prompt(&open.folder)).map_err(plain)?;
-    handle.run_on_main_thread(move || linux::copy(&prompt)).map_err(|error| error.to_string())
+    handle.run_on_main_thread(move || linux::copy(&prompt)).map_err(|error| error.to_string())?;
+    app.hand_over();
+    Ok(())
 }
 
 #[tauri::command]
@@ -123,7 +128,9 @@ pub fn save_zip(app: State<'_, App>) -> Answer<PathBuf> {
         handoff::open(&path.parent().expect("zips sit in a folder").to_string_lossy())?;
         Ok(path)
     });
-    saved.and_then(|saved| saved).map_err(plain)
+    let path = saved.and_then(|saved| saved).map_err(plain)?;
+    app.hand_over();
+    Ok(path)
 }
 
 #[tauri::command]
@@ -158,6 +165,41 @@ pub fn start_at_login(app: State<'_, App>, wanted: bool) -> Answer<()> {
 }
 
 #[tauri::command]
-pub fn quit(handle: AppHandle) {
-    handle.exit(0);
+pub fn quit(app: State<'_, App>) {
+    app.quit();
+}
+
+#[tauri::command]
+pub fn connect_drive(app: State<'_, App>) {
+    app.connect_drive();
+}
+
+#[tauri::command]
+pub fn stop_asking(app: State<'_, App>) {
+    app.stop_asking();
+}
+
+#[tauri::command(async)]
+pub fn disconnect_drive(app: State<'_, App>) -> Answer<()> {
+    app.disconnect_drive().map_err(plain)
+}
+
+#[tauri::command]
+pub fn add_from_drive(app: State<'_, App>) {
+    app.add_from_drive();
+}
+
+#[tauri::command]
+pub fn list_drive(app: State<'_, App>) {
+    app.list_drive();
+}
+
+#[tauri::command]
+pub fn open_story(app: State<'_, App>, link: String) {
+    app.open_story(link);
+}
+
+#[tauri::command]
+pub fn upload(app: State<'_, App>) {
+    app.upload();
 }
