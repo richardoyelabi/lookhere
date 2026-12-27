@@ -1,4 +1,4 @@
-# 6. Find moments in videos from pixels and speech
+# 7. Find moments in videos from pixels and speech
 
 Status: accepted, 2026-12-27
 

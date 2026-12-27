@@ -1,4 +1,4 @@
-# 5. Read screen text with PaddleOCR's small models
+# 6. Read screen text with PaddleOCR's small models
 
 Status: accepted, 2026-12-27
 

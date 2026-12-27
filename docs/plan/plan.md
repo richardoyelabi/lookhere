@@ -17,7 +17,7 @@ Each step ends with something Richard can use.
 | Step | What works at the end | Includes |
 |---|---|---|
 | **1. Files in, bundle out** (built) | `lookhere make laptop.mp4 phone.mp4` writes one bundle covering both | Speech, moment picking, cropping, hiding secrets, the benchmark in CI |
-| **2. Record on the desktop** | Press a hotkey or tray button, talk, stop, hand it over | One system first, Linux, because the prototype was built for it; then macOS and Windows. A look at the bundle before sharing, where any moment can be deleted |
+| **2. Record on the desktop** | Press a hotkey or tray button, talk, stop, hand it over | One system first, Linux on Wayland ([how](../adr/0005-record-on-wayland-through-the-desktop-portal.md)); then macOS and Windows. A look at the bundle before sharing, where any moment can be deleted |
 | **3. Google Drive** | A phone video shared to Drive joins a laptop recording | Connect Drive, save takes, Add from Drive. A take joins the last thread if it starts within 30 minutes, and can be moved |
 
 **The first release is all three steps**, so Drive is there from the start. Steps 2 and 3 can be built at the same time once step 1 works.
