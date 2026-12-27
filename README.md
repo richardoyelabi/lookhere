@@ -7,7 +7,7 @@ Lookhere records what is happening on your device, along with your voice, and tu
 - [M0 plan](docs/plan/m0.md): what gets built first, token targets and open decisions
 - [Bundle spec](docs/spec/bundle-v1.md): the format agents read, with an [example](docs/spec/examples/thread-q7m2x4kd/index.md)
 - [Token benchmark](benchmark/README.md): what the earlier prototype costs, measured
-- [Decision records](docs/adr), including [what the free cloud service does and costs](docs/adr/0004-free-shared-cloud.md)
+- [Decision records](docs/adr), including [syncing through your own Google Drive](docs/adr/0004-sync-through-your-own-drive.md)
 
 ## Development
 
