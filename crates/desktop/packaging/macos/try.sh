@@ -1,5 +1,5 @@
 #!/bin/bash
-# Record with the built app on a GitHub Mac, as a person would: ./try.sh <dmg> <folder for results>
+# Record with the built app on a GitHub Mac, as a person would: ./try.sh <zip> <folder for results>
 #
 # It needs permission to record the screen, which those have. It changes the sound settings, so do
 # not run it on a Mac you use.
@@ -18,9 +18,7 @@ SwitchAudioSource -t input -s "BlackHole 2ch"
 say -o "$results/talk.aiff" "This is the order that is waiting. When I check out, it says my \
 postcode is not valid. After the second try, the receipt is there."
 
-volume=$(hdiutil attach -nobrowse "$1" | grep -o '/Volumes/.*')
-cp -R "$volume/Lookhere.app" /Applications/
-hdiutil detach -quiet "$volume"
+ditto -x -k "$1" /Applications
 codesign --verify --deep --strict /Applications/Lookhere.app
 swiftc -O -o "$results/act" "$here/act.swift"
 

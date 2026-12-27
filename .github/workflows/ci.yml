@@ -101,11 +101,12 @@ jobs:
           target=$(rustc -vV | sed -n 's/host: //p')
           for name in ffmpeg ffprobe; do cp "packaging/bin/$name" "packaging/bin/$name-$target"; done
           npx --yes @tauri-apps/cli@2 build --ci --config packaging/macos/bundle.json -- --locked
+          ditto -c -k --keepParent ../../target/release/bundle/macos/Lookhere.app ../../target/Lookhere.zip
         env:
           LOOKHERE_GOOGLE_CLIENT_ID: ${{ secrets.LOOKHERE_GOOGLE_CLIENT_ID }}
           LOOKHERE_GOOGLE_CLIENT_SECRET: ${{ secrets.LOOKHERE_GOOGLE_CLIENT_SECRET }}
       - name: Record with it
-        run: crates/desktop/packaging/macos/try.sh target/release/bundle/dmg/*.dmg /tmp/tried
+        run: crates/desktop/packaging/macos/try.sh target/Lookhere.zip /tmp/tried
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -114,7 +115,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: lookhere-${{ matrix.system }}
-          path: target/release/bundle/dmg/*.dmg
+          path: target/Lookhere.zip
 
   windows:
     runs-on: windows-latest

@@ -55,7 +55,7 @@ It was tested in a virtual GNOME 50 desktop, with simulated keys and pointer and
 
 ## On a Mac
 
-You need macOS 13 or later. Download `lookhere-macos-15` for a Mac with an Apple processor, or `lookhere-macos-15-intel` for an older one, from the same [build](https://github.com/richardoyelabi/lookhere/actions/workflows/ci.yml?query=branch%3Amain). Open the disk image and drag **Lookhere** to Applications.
+You need macOS 13 or later. Download `lookhere-macos-15` for a Mac with an Apple processor, or `lookhere-macos-15-intel` for an older one, from the same [build](https://github.com/richardoyelabi/lookhere/actions/workflows/ci.yml?query=branch%3Amain). Unpack it and drag **Lookhere** to Applications before you open it.
 
 The app is not signed with an Apple membership yet, so macOS stops it the first time. Go to **System Settings, Privacy & Security**, and press **Open Anyway**.
 

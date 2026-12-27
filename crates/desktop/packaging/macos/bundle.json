@@ -1,7 +1,7 @@
 {
   "bundle": {
     "active": true,
-    "targets": ["dmg"],
+    "targets": ["app"],
     "category": "DeveloperTool",
     "copyright": "MIT license",
     "externalBin": ["packaging/bin/ffmpeg", "packaging/bin/ffprobe"],
