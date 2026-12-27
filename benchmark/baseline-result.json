@@ -1,0 +1,23 @@
+{
+  "fixture": "harbor-5min",
+  "frames": 30,
+  "candidates": 37,
+  "frame_size": [
+    1600,
+    1000
+  ],
+  "image_bytes": 4372566,
+  "text_tokens_estimated": 1368,
+  "image_tokens": {
+    "high_resolution": 62640,
+    "standard": 46500
+  },
+  "total_tokens": {
+    "high_resolution": 64008,
+    "standard": 47868
+  },
+  "expected_moments": 11,
+  "missed_moments": [
+    "address-saved-toast"
+  ]
+}

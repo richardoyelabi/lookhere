@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Benchmark fixture: Harbor and Invoice Designer</title>
+<style>
+* { box-sizing: border-box; margin: 0 }
+body { width: 1280px; height: 800px; overflow: hidden; font: 13px/1.4 "DejaVu Sans", Arial, sans-serif; color: #1d2733; background: #cfd6de }
+.window { position: absolute; inset: 0; background: #fff; display: none }
+.on { display: block }
+.bar { height: 36px; background: #e3e7ec; padding: 8px 14px; border-bottom: 1px solid #c4cbd3 }
+.url { background: #fff; border-radius: 9px; padding: 2px 12px; margin-left: 60px; display: inline-block; width: 560px }
+.side { position: absolute; top: 36px; bottom: 0; width: 180px; background: #14324a; color: #d7e4ee; padding: 18px }
+.side div { padding: 8px 0 }
+.side .here { color: #fff; font-weight: bold }
+.main { position: absolute; top: 36px; left: 180px; right: 0; bottom: 0; padding: 20px 26px; overflow: hidden; background: #f7f9fb }
+h1 { font-size: 21px; margin-bottom: 12px }
+table { width: 100%; border-collapse: collapse; background: #fff }
+td, th { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e2e7ec }
+button { font: inherit; padding: 6px 13px; border: 1px solid #aab5c0; border-radius: 6px; background: #fff }
+.primary { background: #14618f; color: #fff; border-color: #14618f }
+.panel { position: absolute; background: #fff; border: 1px solid #b7c1cb; border-radius: 8px; box-shadow: 0 6px 20px #0003; padding: 14px }
+.err { color: #b3261e }
+.pill { border-radius: 9px; padding: 1px 8px; background: #e4ecf2 }
+.Unpaid { background: #fbe3c8 }
+#cursor { position: absolute; z-index: 9; width: 0; height: 0; border-left: 11px solid #000; border-bottom: 13px solid transparent; filter: drop-shadow(0 0 1px #fff) }
+.sheet { position: absolute; left: 330px; top: 60px; width: 560px; height: 700px; background: #fff; box-shadow: 0 2px 12px #0004; padding: 40px }
+.logo { position: absolute; width: 150px; height: 70px; background: #14618f; color: #fff; padding: 22px 34px; font-weight: bold }
+</style>
+<div id="chrome" class="window"><div class="bar">Harbor <span class="url" id="url"></span></div>
+  <div class="side"><b>HARBOR</b><div id="n-orders">Orders</div><div id="n-customers">Customers</div><div>Products</div><div>Reports</div><div>Settings</div></div>
+  <div class="main" id="main"></div><div id="layer"></div></div>
+<div id="designer" class="window" style="background:#aeb6bf"><div class="bar">Invoice Designer - invoice-template.idz</div>
+  <div class="side" style="background:#3a3f46"><b>Blocks</b><div>Logo</div><div>Address</div><div>Line items</div><div>Totals</div><div>Footer</div></div>
+  <button class="primary" style="position:absolute;right:24px;top:52px">Export PDF</button>
+  <div class="sheet"><h1>Invoice 4821</h1><p>Marlow &amp; Finch Ltd</p><br><table><tr><th>Item<th>Qty<th>Price</tr><tr><td>Brass hinge 60 mm<td>40<td>$96.00</tr><tr><td>Oak panel<td>6<td>$312.00</tr><tr><td>Delivery<td>1<td>$18.50</tr></table>
+  <p style="position:absolute;right:50px;top:400px;font-size:17px"><b>Total due: $426.50</b></p></div><div class="logo" id="logo">LOGO</div><div id="dlayer"></div></div>
+<div id="cursor"></div>
+<script>
+const names = ["Marlow & Finch Ltd", "Otter Supplies", "Pine Street Cafe", "Kestrel Joinery", "Blue Door Lets", "Aldgate Tools", "Fernhill School", "Quay Hardware"];
+const status = ["Paid", "Unpaid", "Paid", "Shipped", "Unpaid"];
+const orders = Array.from({ length: 40 }, (_, i) => ({ id: 4821 - i, who: names[i % 8], state: status[(i + 1) % 5], total: (426.5 + ((i * 137) % 900)).toFixed(2), day: 28 - (i % 27) }));
+const $ = (id) => document.getElementById(id);
+const views = {
+  orders: (s) => `<h1>Orders <span class="pill">248 orders</span></h1><p style="margin-bottom:12px"><button>Filter${s.filter ? ": " + s.filter : ""}</button> <button>Export</button> <button class="primary">New order</button></p>
+    <div style="margin-top:${-(s.scroll || 0)}px;${s.scroll ? "" : ""}"><table><tr><th>Order<th>Customer<th>Status<th>Total<th>Date</tr>${orders.filter((o) => !s.filter || o.state === s.filter).map((o) => `<tr><td>#${o.id}<td>${o.who}<td><span class="pill ${o.state}">${o.state}</span><td>$${o.total}<td>${o.day} Nov 2026</tr>`).join("")}</table></div>`,
+  order: () => `<h1>Order #4821 <span class="pill Unpaid">Unpaid</span></h1><p style="margin-bottom:16px"><button class="primary">Send reminder</button> <button>Edit address</button> <button>Refund</button></p>
+    <div style="background:#fff;padding:16px;border:1px solid #e2e7ec;width:420px"><b>Delivery address</b><p>Marlow &amp; Finch Ltd<br>12 Tanner Row<br>York<br>YO1 6JB</p></div><br>
+    <table><tr><th>Item<th>Qty<th>Price</tr><tr><td>Brass hinge 60 mm<td>40<td>$96.00</tr><tr><td>Oak panel<td>6<td>$312.00</tr><tr><td>Delivery<td>1<td>$18.50</tr></table>`,
+  customers: (s) => s.loading ? `<h1>Customers</h1>${"<div style='height:26px;background:#e6ebf0;margin:12px 0'></div>".repeat(12)}` :
+    `<h1>Customers</h1><table><tr><th>Customer<th>Orders<th>Balance<th>Contact</tr>${names.map((n, i) => `<tr><td>${n}<td>${3 + i * 2}<td>${i === 3 ? "€" : "$"}${(180 + i * 77.25).toFixed(2)}<td>accounts@example.com</tr>`).join("")}</table>`,
+};
+const layers = {
+  menu: `<div class="panel" style="left:206px;top:128px;width:170px"><p>All</p><p>Paid</p><p>Unpaid</p><p>Shipped</p></div>`,
+  address: (s) => `<div class="panel" style="left:430px;top:190px;width:430px;padding:24px"><h1>Edit address</h1><p>Street<br><input value="${s.street || "12 Tanner Row"}" size="40"></p><br><p>Postcode<br><input value="YO1 7HH" size="40"></p><p class="err">${s.error || "&nbsp;"}</p><br><button class="primary">${s.saving ? "Saving..." : "Save"}</button> <button>Cancel</button></div>`,
+  toast: `<div class="panel" style="right:26px;bottom:24px;background:#1e5c3a;color:#fff">Address saved</div>`,
+  exporting: `<div class="panel" style="left:470px;top:320px;width:340px">Exporting invoice-template.pdf...<div style="background:#14618f;height:8px;width:55%;margin-top:12px"></div></div>`,
+  failed: `<div class="panel" style="left:470px;top:320px;width:340px"><b class="err">Export failed</b><p>Font "Harbor Sans" is not installed (error E-207).</p><br><button>Close</button></div>`,
+};
+window.apply = (s, [x, y]) => {
+  const desktop = s.view === "designer";
+  $("chrome").className = "window" + (desktop ? "" : " on");
+  $("designer").className = "window" + (desktop ? " on" : "");
+  const layer = s.layer ? (typeof layers[s.layer] === "function" ? layers[s.layer](s) : layers[s.layer]) : "";
+  $("layer").innerHTML = desktop ? "" : layer;
+  $("dlayer").innerHTML = desktop ? layer : "";
+  if (desktop) { const [left, top] = s.logo || [700, 90]; $("logo").style.left = left + "px"; $("logo").style.top = top + "px"; }
+  else {
+    $("main").innerHTML = views[s.view](s);
+    $("url").textContent = "harbor.example/" + (s.view === "order" ? "orders/4821" : s.view);
+    for (const n of ["orders", "customers"]) $("n-" + n).className = s.view.startsWith(n.slice(0, 5)) ? "here" : "";
+  }
+  $("cursor").style.left = x + "px"; $("cursor").style.top = y + "px";
+};
+</script>
