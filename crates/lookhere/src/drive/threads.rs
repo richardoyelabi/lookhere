@@ -81,7 +81,8 @@ fn ended_at(take: &Take) -> Timestamp {
 }
 
 fn folder_name(take: &Take) -> String {
-    let started = TimeZone::system().to_datetime(take.started_at).strftime("%Y-%m-%d %H.%M").to_string();
+    let started =
+        TimeZone::system().to_datetime(take.started_at).strftime("%Y-%m-%d %H.%M").to_string();
     format!("{started} {}", take.device)
 }
 
@@ -112,13 +113,16 @@ impl Drive {
             .map(|folder| folder.id.clone());
         let mut threads: HashMap<&str, SavedThread> = HashMap::new();
         let mut seen = HashSet::new();
-        let mut finished = self.find(&format!("properties has {{ key='{KIND}' and value='take' }}"))?;
+        let mut finished =
+            self.find(&format!("properties has {{ key='{KIND}' and value='take' }}"))?;
         // If replacing a take was cut off, both copies are there and the newer one counts.
         finished.sort_by_key(|file| std::cmp::Reverse(file.created_time));
         for file in &finished {
             // Without both folders, someone rearranged this by hand in a way we cannot follow.
             let Some(take) = file.parents.first().and_then(|id| folders.get(id)) else { continue };
-            let Some(thread) = take.parents.first().and_then(|id| folders.get(id)) else { continue };
+            let Some(thread) = take.parents.first().and_then(|id| folders.get(id)) else {
+                continue;
+            };
             let Some(saved) = saved_take(file, take) else { continue };
             if !seen.insert((saved.id.clone(), saved.started_at)) {
                 continue;
@@ -153,11 +157,17 @@ impl Drive {
         self.put(bundle, true, progress)
     }
 
-    fn put(&self, bundle: &Thread, replace: bool, progress: &dyn Fn(usize, usize)) -> Result<SavedThread> {
+    fn put(
+        &self,
+        bundle: &Thread,
+        replace: bool,
+        progress: &dyn Fn(usize, usize),
+    ) -> Result<SavedThread> {
         let shelf = self.shelf()?;
         let mut waiting = Vec::new();
         for take in &bundle.takes {
-            let saved = shelf.threads.iter().flat_map(|thread| &thread.takes).find(|saved| saved.is(take));
+            let saved =
+                shelf.threads.iter().flat_map(|thread| &thread.takes).find(|saved| saved.is(take));
             let files = Files::of(take)?;
             if saved.is_none_or(|saved| replace && saved.content != files.content) {
                 waiting.push((take, files));
@@ -175,7 +185,8 @@ impl Drive {
         };
         for (take, files) in waiting {
             // An edited take stays in the thread it is in, even if the rest of the bundle is not.
-            let current = shelf.threads.iter().find(|thread| thread.takes.iter().any(|saved| saved.is(take)));
+            let current =
+                shelf.threads.iter().find(|thread| thread.takes.iter().any(|saved| saved.is(take)));
             let folder = current.map_or(&thread.folder, |current| &current.folder).clone();
             let saved = self.upload_take(&folder, take, &files, &step)?;
             // The copy this replaces, or what was left when an earlier try was cut off.
@@ -200,7 +211,13 @@ impl Drive {
         Ok(SavedThread { title: title.into(), takes: Vec::new(), folder })
     }
 
-    fn upload_take(&self, thread: &str, take: &Take, files: &Files, step: &dyn Fn()) -> Result<SavedTake> {
+    fn upload_take(
+        &self,
+        thread: &str,
+        take: &Take,
+        files: &Files,
+        step: &dyn Fn(),
+    ) -> Result<SavedTake> {
         let saved = SavedTake {
             id: take.id.clone(),
             name: folder_name(take),
@@ -210,7 +227,12 @@ impl Drive {
             folder: String::new(),
         };
         let (started, ended) = (saved.started_at.to_string(), saved.ended_at.to_string());
-        let marks = [(TAKE, saved.id.as_str()), (STARTED, &started), (ENDED, &ended), (CONTENT, &saved.content)];
+        let marks = [
+            (TAKE, saved.id.as_str()),
+            (STARTED, &started),
+            (ENDED, &ended),
+            (CONTENT, &saved.content),
+        ];
         let folder = self.make_folder(&saved.name, Some(thread), &marks)?;
         if let Err(error) = self.upload_files(&folder, files, &marks, step) {
             // Only tidying up. The first error is the one to report.
@@ -220,7 +242,13 @@ impl Drive {
         Ok(SavedTake { folder, ..saved })
     }
 
-    fn upload_files(&self, folder: &str, files: &Files, marks: &[(&str, &str)], step: &dyn Fn()) -> Result<()> {
+    fn upload_files(
+        &self,
+        folder: &str,
+        files: &Files,
+        marks: &[(&str, &str)],
+        step: &dyn Fn(),
+    ) -> Result<()> {
         let mut inner: HashMap<&str, String> = HashMap::new();
         for (path, bytes) in &files.first {
             let (parent, name) = match path.split_once('/') {
@@ -248,7 +276,8 @@ impl Drive {
             .takes
             .iter()
             .map(|take| {
-                self.fetch_take(take).with_context(|| format!("could not read \"{}\" from Drive", take.name))
+                self.fetch_take(take)
+                    .with_context(|| format!("could not read \"{}\" from Drive", take.name))
             })
             .collect::<Result<Vec<_>>>()?;
         Thread::join(&thread.title, takes)
@@ -332,7 +361,10 @@ impl Files {
             digest.update(bytes);
         }
         let content = digest.finalize().iter().take(16).map(|byte| format!("{byte:02x}")).collect();
-        let data = first.iter().position(|(path, _)| path == DATA).context("a bundle has a thread.json")?;
+        let data = first
+            .iter()
+            .position(|(path, _)| path == DATA)
+            .context("a bundle has a thread.json")?;
         let (_, last) = first.remove(data);
         Ok(Self { first, last, content })
     }
@@ -349,7 +381,12 @@ impl Shelf {
             bundle.takes.iter().any(|take| thread.takes.iter().any(|saved| saved.is(take)))
         };
         let distance = |thread: &SavedThread| {
-            bundle.takes.iter().map(|take| thread.time_from(take)).min().unwrap_or(SignedDuration::MAX)
+            bundle
+                .takes
+                .iter()
+                .map(|take| thread.time_from(take))
+                .min()
+                .unwrap_or(SignedDuration::MAX)
         };
         self.threads.iter().find(holds_one).or_else(|| {
             let nearest = self.threads.iter().min_by_key(|thread| distance(thread))?;
@@ -366,7 +403,9 @@ mod tests {
     use crate::take::{Moment, Picture};
 
     fn take(id: &str, device: &str, started_at: &str) -> Take {
-        let picture = |png: &[u8]| Some(Picture { png: png.into(), width: 28, height: 28, area: [0, 0, 28, 28] });
+        let picture = |png: &[u8]| {
+            Some(Picture { png: png.into(), width: 28, height: 28, area: [0, 0, 28, 28] })
+        };
         Take {
             id: id.into(),
             device: device.into(),
@@ -421,10 +460,14 @@ mod tests {
     fn a_take_joins_the_nearest_thread_within_half_an_hour_even_if_it_came_first() {
         let google = StandIn::start();
         let drive = google.connected();
-        drive.save(&one("Morning", take("aaaa", "laptop", "2026-12-27T09:00:00Z")), &quiet).unwrap();
+        drive
+            .save(&one("Morning", take("aaaa", "laptop", "2026-12-27T09:00:00Z")), &quiet)
+            .unwrap();
         drive.save(&one("Later", take("bbbb", "laptop", "2026-12-27T09:50:00Z")), &quiet).unwrap();
         // 09:31:30 is 30 minutes after "Morning" ended, but only 17 before "Later" began.
-        let nearest = drive.save(&one("Phone", take("cccc", "phone", "2026-12-27T09:31:30Z")), &quiet).unwrap();
+        let nearest = drive
+            .save(&one("Phone", take("cccc", "phone", "2026-12-27T09:31:30Z")), &quiet)
+            .unwrap();
         assert_eq!(nearest.title, "Later");
         let just_too_late = take("dddd", "phone", "2026-12-27T10:21:31Z");
         drive.save(&one("Afternoon", just_too_late), &quiet).unwrap();
@@ -449,7 +492,9 @@ mod tests {
         let files = google.count();
         assert_eq!(drive.save(&one("Again", laptop()), &quiet).unwrap(), first);
         assert_eq!(google.count(), files);
-        drive.save(&one("Next year", take("aaaa", "laptop", "2027-12-27T09:00:00Z")), &quiet).unwrap();
+        drive
+            .save(&one("Next year", take("aaaa", "laptop", "2027-12-27T09:00:00Z")), &quiet)
+            .unwrap();
         assert_eq!(titles(&drive.threads().unwrap()), [("Next year", 1), ("Slow orders", 1)]);
     }
 

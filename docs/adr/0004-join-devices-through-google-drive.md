@@ -31,6 +31,8 @@ Plain files are simpler to use and to build. The app must say, when connecting D
 - **To release it:** a home page and privacy policy on a domain Richard owns, a separate project, and a basic check that usually takes minutes to 3 days. No paid security review.
 - Client credentials cannot be in the public repository, so release builds add them.
 
+How takes are laid out there is in [8](0008-how-takes-are-kept-in-drive.md).
+
 To test first: that a file made by one Lookhere app is visible to another in the same Google project. Google's documentation suggests so.
 
 Other clouds, same-Wi-Fi transfer and share links are left out until someone needs them.

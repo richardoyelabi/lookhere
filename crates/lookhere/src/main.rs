@@ -1,3 +1,5 @@
+mod drive_commands;
+
 use std::io::IsTerminal;
 use std::path::PathBuf;
 
@@ -5,6 +7,8 @@ use anyhow::{Result, ensure};
 use clap::{Parser, Subcommand};
 use lookhere::bundle::{Thread, free_folder};
 use lookhere::maker::Maker;
+
+use drive_commands::DriveCommand;
 
 /// Turn screen recordings into a small bundle any AI agent can read.
 #[derive(Parser)]
@@ -18,6 +22,9 @@ struct Cli {
 enum Command {
     /// Make one bundle from videos, from bundles made earlier, or both.
     Make(Make),
+    /// Join recordings from several devices through your own Google Drive.
+    #[command(subcommand)]
+    Drive(DriveCommand),
 }
 
 #[derive(clap::Args)]
@@ -40,6 +47,9 @@ struct Make {
     /// Use this WebVTT or SRT file instead of listening. Give one per video, in order
     #[arg(long, value_name = "FILE")]
     transcript: Vec<PathBuf>,
+    /// Do not save to Google Drive, even if it is connected
+    #[arg(long)]
+    local: bool,
 }
 
 fn say(text: &str) {
@@ -54,9 +64,9 @@ fn make(options: Make) -> Result<()> {
     );
     let first = options.inputs[0].file_stem().map(|stem| stem.to_string_lossy().into_owned());
     let title = options.title.or(first).unwrap_or("Recording".into());
-    let here = std::env::current_dir()?;
-    let folder = options.out.unwrap_or_else(|| free_folder(&here, &title));
-    ensure!(!folder.exists(), "{} already exists", folder.display());
+    if let Some(folder) = &options.out {
+        ensure!(!folder.exists(), "{} already exists", folder.display());
+    }
 
     let mut transcripts = options.transcript.iter();
     let mut maker = Maker::new(&say);
@@ -73,6 +83,17 @@ fn make(options: Make) -> Result<()> {
     } else {
         Thread::join(&title, takes)?
     };
+    finish(&thread, options.out, options.zip)?;
+    if !options.local {
+        drive_commands::save_if_connected(&thread);
+    }
+    Ok(())
+}
+
+/// Write the bundle and say what to do with it.
+fn finish(thread: &Thread, out: Option<PathBuf>, zip: bool) -> Result<()> {
+    let here = std::env::current_dir()?;
+    let folder = out.unwrap_or_else(|| free_folder(&here, &thread.title));
     thread.save(&folder)?;
     let folder = folder.canonicalize()?;
     let (_, tokens) = thread.index();
@@ -81,7 +102,7 @@ fn make(options: Make) -> Result<()> {
         tokens.index + tokens.look,
         tokens.everything
     ));
-    if options.zip {
+    if zip {
         let path = folder.with_file_name(format!(
             "{}.zip",
             folder.file_name().unwrap_or_default().to_string_lossy()
@@ -104,5 +125,6 @@ fn make(options: Make) -> Result<()> {
 fn main() -> Result<()> {
     match Cli::parse().command {
         Command::Make(options) => make(options),
+        Command::Drive(command) => drive_commands::run(command),
     }
 }

@@ -34,8 +34,13 @@ impl Client {
         };
         let id = find("LOOKHERE_GOOGLE_CLIENT_ID", option_env!("LOOKHERE_GOOGLE_CLIENT_ID"));
         Ok(Self {
-            id: id.context("this copy of Lookhere was built without Google Drive. See docs/google-drive.md")?,
-            secret: find("LOOKHERE_GOOGLE_CLIENT_SECRET", option_env!("LOOKHERE_GOOGLE_CLIENT_SECRET")),
+            id: id.context(
+                "this copy of Lookhere was built without Google Drive. See docs/google-drive.md",
+            )?,
+            secret: find(
+                "LOOKHERE_GOOGLE_CLIENT_SECRET",
+                option_env!("LOOKHERE_GOOGLE_CLIENT_SECRET"),
+            ),
         })
     }
 }
@@ -110,7 +115,8 @@ impl Google {
     /// Ask the user to pick videos in their Drive. `account` is their email address, if known, so
     /// Google does not ask which account to use.
     pub fn pick_videos(&self, account: Option<&str>, open: impl FnOnce(&str)) -> Result<SignedIn> {
-        let mut extra = vec![("trigger_onepick", "true"), ("allow_multiple", "true"), ("mimetypes", VIDEOS)];
+        let mut extra =
+            vec![("trigger_onepick", "true"), ("allow_multiple", "true"), ("mimetypes", VIDEOS)];
         extra.extend(account.map(|account| ("login_hint", account)));
         let signed_in = self.ask(&extra, open)?;
         ensure!(!signed_in.picked.is_empty(), "no video was picked");
@@ -159,7 +165,8 @@ impl Google {
     }
 
     pub(super) fn refresh(&self, refresh_token: &str) -> Result<Access> {
-        let tokens = self.tokens(&[("grant_type", "refresh_token"), ("refresh_token", refresh_token)])?;
+        let tokens =
+            self.tokens(&[("grant_type", "refresh_token"), ("refresh_token", refresh_token)])?;
         Ok(access(&tokens))
     }
 
@@ -167,7 +174,8 @@ impl Google {
         let mut form = form.to_vec();
         form.push(("client_id", &self.client.id));
         form.extend(self.client.secret.as_deref().map(|secret| ("client_secret", secret)));
-        let mut response = self.agent.post(&self.token).send_form(form).context("could not reach Google")?;
+        let mut response =
+            self.agent.post(&self.token).send_form(form).context("could not reach Google")?;
         let body = response.body_mut().read_to_vec()?;
         if response.status().is_success() {
             return serde_json::from_slice(&body).context("Google sent an unexpected answer");
@@ -227,7 +235,9 @@ fn read_answer(mut stream: TcpStream, state: &str) -> Option<Result<Answer>> {
     let answer = parse_answer(&request, state);
     let (status, text) = match &answer {
         Some(Ok(_)) => ("200 OK", "Done. You can close this page and go back to Lookhere."),
-        Some(Err(_)) => ("200 OK", "Nothing was connected. You can close this page and go back to Lookhere."),
+        Some(Err(_)) => {
+            ("200 OK", "Nothing was connected. You can close this page and go back to Lookhere.")
+        }
         None => ("404 Not Found", ""),
     };
     // The answer counts even if the browser has already gone.
@@ -242,7 +252,9 @@ fn read_answer(mut stream: TcpStream, state: &str) -> Option<Result<Answer>> {
 fn parse_answer(request: &str, state: &str) -> Option<Result<Answer>> {
     let path = request.strip_prefix("GET ")?.split(' ').next()?;
     let url = Url::parse("http://127.0.0.1").ok()?.join(path).ok()?;
-    let find = |name: &str| url.query_pairs().find(|(key, _)| key == name).map(|(_, value)| value.into_owned());
+    let find = |name: &str| {
+        url.query_pairs().find(|(key, _)| key == name).map(|(_, value)| value.into_owned())
+    };
     if find("state")? != state {
         return None;
     }
@@ -278,8 +290,10 @@ mod tests {
     #[test]
     fn picking_shows_only_videos_and_returns_the_ones_picked() {
         let google = StandIn::start();
-        let signed_in =
-            google.google().pick_videos(Some("me@example.com"), |page| google.agree(page, &["a1", "b2"])).unwrap();
+        let signed_in = google
+            .google()
+            .pick_videos(Some("me@example.com"), |page| google.agree(page, &["a1", "b2"]))
+            .unwrap();
         assert_eq!(signed_in.picked, ["a1", "b2"]);
         let asked = google.asked();
         assert_eq!(asked["trigger_onepick"], "true");
@@ -313,8 +327,12 @@ mod tests {
         assert!(parse_answer("GET /favicon.ico HTTP/1.1", "mine").is_none());
         assert!(parse_answer("GET /?state=other&code=1 HTTP/1.1", "mine").is_none());
         assert!(parse_answer("POST /?state=mine&code=1 HTTP/1.1", "mine").is_none());
-        let answer = parse_answer("GET /?state=mine&code=4%2F1&picked_file_ids=a%2Cb HTTP/1.1", "mine");
-        assert_eq!(answer.unwrap().unwrap(), Answer { code: "4/1".into(), picked: vec!["a".into(), "b".into()] });
+        let answer =
+            parse_answer("GET /?state=mine&code=4%2F1&picked_file_ids=a%2Cb HTTP/1.1", "mine");
+        assert_eq!(
+            answer.unwrap().unwrap(),
+            Answer { code: "4/1".into(), picked: vec!["a".into(), "b".into()] }
+        );
     }
 
     #[test]

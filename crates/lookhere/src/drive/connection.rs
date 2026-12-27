@@ -19,7 +19,9 @@ impl Connection {
     pub fn file() -> Result<PathBuf> {
         let folder = match std::env::var_os("LOOKHERE_CONFIG") {
             Some(folder) => folder.into(),
-            None => dirs::config_dir().context("this system has no folder for settings")?.join("lookhere"),
+            None => dirs::config_dir()
+                .context("this system has no folder for settings")?
+                .join("lookhere"),
         };
         Ok(folder.join("google-drive.json"))
     }
@@ -28,9 +30,13 @@ impl Connection {
         let json = match fs::read(file) {
             Ok(json) => json,
             Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
-            Err(error) => return Err(error).with_context(|| format!("could not read {}", file.display())),
+            Err(error) => {
+                return Err(error).with_context(|| format!("could not read {}", file.display()));
+            }
         };
-        serde_json::from_slice(&json).map(Some).with_context(|| format!("{} is damaged", file.display()))
+        serde_json::from_slice(&json)
+            .map(Some)
+            .with_context(|| format!("{} is damaged", file.display()))
     }
 
     pub fn save(&self, file: &Path) -> Result<()> {
@@ -49,7 +55,9 @@ impl Connection {
         match fs::remove_file(file) {
             Ok(()) => Ok(true),
             Err(error) if error.kind() == ErrorKind::NotFound => Ok(false),
-            Err(error) => Err(error).with_context(|| format!("could not remove {}", file.display())),
+            Err(error) => {
+                Err(error).with_context(|| format!("could not remove {}", file.display()))
+            }
         }
     }
 }

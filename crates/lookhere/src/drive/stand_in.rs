@@ -65,7 +65,8 @@ impl StandIn {
                 request.as_reader().read_to_end(&mut body).unwrap();
                 let (status, body) = answer(&mut shared.lock().unwrap(), &request, &body);
                 let json = Header::from_bytes("Content-Type", "application/json").unwrap();
-                let _ = request.respond(Response::from_data(body).with_status_code(status).with_header(json));
+                let _ = request
+                    .respond(Response::from_data(body).with_status_code(status).with_header(json));
             }
         });
         Self { address, server, state }
@@ -116,7 +117,12 @@ impl StandIn {
     }
 
     pub fn shared_by_another_app(&self, name: &str, bytes: &[u8]) -> String {
-        let file = Stored { name: name.into(), mime: "video/mp4".into(), bytes: bytes.into(), ..Stored::default() };
+        let file = Stored {
+            name: name.into(),
+            mime: "video/mp4".into(),
+            bytes: bytes.into(),
+            ..Stored::default()
+        };
         add(&mut self.state.lock().unwrap(), file)
     }
 
@@ -151,7 +157,9 @@ fn go_back(asked: &Parameters, answer: &[(&str, &str)]) {
     let state = [("state", asked["state"].as_str())];
     let url = Url::parse_with_params(&asked["redirect_uri"], state.iter().chain(answer)).unwrap();
     // The app reads this only after the page is open, so the browser must not wait for it here.
-    std::thread::spawn(move || ureq::get(url.as_str()).call().unwrap().body_mut().read_to_string().unwrap());
+    std::thread::spawn(move || {
+        ureq::get(url.as_str()).call().unwrap().body_mut().read_to_string().unwrap()
+    });
 }
 
 fn add(state: &mut State, file: Stored) -> String {
@@ -192,7 +200,11 @@ fn answer(state: &mut State, request: &Request, body: &[u8]) -> (u16, Vec<u8>) {
     if url.path() == "/token" {
         return token(state, &url::form_urlencoded::parse(body).into_owned().collect());
     }
-    if !request.headers().iter().any(|header| header.field.equiv("Authorization") && header.value == "Bearer access") {
+    if !request
+        .headers()
+        .iter()
+        .any(|header| header.field.equiv("Authorization") && header.value == "Bearer access")
+    {
         return failure(401, "authError");
     }
     if let Some(left) = &mut state.requests_left {
@@ -225,7 +237,11 @@ fn answer(state: &mut State, request: &Request, body: &[u8]) -> (u16, Vec<u8>) {
                 return (200, state.files[&id].bytes.clone());
             }
             if *method == Method::Patch {
-                change(state.files.get_mut(&id).unwrap(), &parameters, &serde_json::from_slice(body).unwrap());
+                change(
+                    state.files.get_mut(&id).unwrap(),
+                    &parameters,
+                    &serde_json::from_slice(body).unwrap(),
+                );
             }
             describe(state, &id)
         }
@@ -259,7 +275,8 @@ fn strings(value: &Value) -> Vec<String> {
 }
 
 fn stored(details: &Value, bytes: &[u8]) -> Stored {
-    let properties: BTreeMap<String, String> = serde_json::from_value(details["properties"].clone()).unwrap();
+    let properties: BTreeMap<String, String> =
+        serde_json::from_value(details["properties"].clone()).unwrap();
     for (key, value) in &properties {
         assert!(key.len() + value.len() <= 124, "Drive limits how long a property can be");
     }
@@ -335,7 +352,9 @@ fn matches(state: &State, id: &str, file: &Stored, query: &str) -> bool {
             "trashed = false" => !in_trash(state, id),
             _ if term.starts_with("mimeType = ") => file.mime == quoted,
             _ if term.starts_with("mimeType != ") => file.mime != quoted,
-            _ if term.ends_with(" in parents") => file.parents.iter().any(|parent| parent == quoted),
+            _ if term.ends_with(" in parents") => {
+                file.parents.iter().any(|parent| parent == quoted)
+            }
             _ => panic!("the stand-in does not know \"{term}\""),
         }
     })

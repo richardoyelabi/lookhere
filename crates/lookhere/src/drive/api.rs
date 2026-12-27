@@ -15,8 +15,8 @@ use ureq::Body;
 use ureq::http::{Method, Request, Response};
 use url::Url;
 
-use super::sign_in::{Access, Google, SignedIn};
 use super::Connection;
+use super::sign_in::{Access, Google, SignedIn};
 
 pub(super) const FOLDER: &str = "application/vnd.google-apps.folder";
 const FIELDS: &str = "id,name,mimeType,parents,properties,createdTime,modifiedTime";
@@ -90,8 +90,12 @@ impl Drive {
 
     /// The email address of the connected account.
     pub fn account(&self) -> Result<String> {
-        let about: Value = self.json(Method::GET, "/drive/v3/about", &[("fields", "user(emailAddress)")], None)?;
-        Ok(about["user"]["emailAddress"].as_str().context("Google did not say whose Drive this is")?.into())
+        let about: Value =
+            self.json(Method::GET, "/drive/v3/about", &[("fields", "user(emailAddress)")], None)?;
+        Ok(about["user"]["emailAddress"]
+            .as_str()
+            .context("Google did not say whose Drive this is")?
+            .into())
     }
 
     /// Save a file the user picked into `folder`, under its own name.
@@ -117,7 +121,12 @@ impl Drive {
     }
 
     fn read(&self, id: &str) -> Result<Response<Body>> {
-        self.send(&self.call(Method::GET, &format!("/drive/v3/files/{id}"), &[("alt", "media")], None)?)
+        self.send(&self.call(
+            Method::GET,
+            &format!("/drive/v3/files/{id}"),
+            &[("alt", "media")],
+            None,
+        )?)
     }
 
     pub(super) fn find(&self, query: &str) -> Result<Vec<DriveFile>> {
@@ -126,7 +135,8 @@ impl Drive {
         let mut files = Vec::new();
         let mut next: Option<String> = None;
         loop {
-            let mut parameters = vec![("q", query.as_str()), ("fields", &fields), ("pageSize", "1000")];
+            let mut parameters =
+                vec![("q", query.as_str()), ("fields", &fields), ("pageSize", "1000")];
             parameters.extend(next.as_deref().map(|token| ("pageToken", token)));
             let page: Page = self.json(Method::GET, "/drive/v3/files", &parameters, None)?;
             files.extend(page.files);
@@ -149,7 +159,8 @@ impl Drive {
     ) -> Result<String> {
         let details = details(name, parent, FOLDER, properties);
         let body = ("application/json".into(), serde_json::to_vec(&details)?);
-        let made: DriveFile = self.json(Method::POST, "/drive/v3/files", &[("fields", FIELDS)], Some(body))?;
+        let made: DriveFile =
+            self.json(Method::POST, "/drive/v3/files", &[("fields", FIELDS)], Some(body))?;
         Ok(made.id)
     }
 
@@ -172,7 +183,8 @@ impl Drive {
         body.extend_from_slice(format!("\r\n--{line}--").as_bytes());
         let body = (format!("multipart/related; boundary={line}"), body);
         let parameters = [("uploadType", "multipart"), ("fields", FIELDS)];
-        let _: DriveFile = self.json(Method::POST, "/upload/drive/v3/files", &parameters, Some(body))?;
+        let _: DriveFile =
+            self.json(Method::POST, "/upload/drive/v3/files", &parameters, Some(body))?;
         Ok(())
     }
 
@@ -238,9 +250,10 @@ impl Drive {
                 .uri(call.url.as_str())
                 .header("Authorization", format!("Bearer {}", self.token()?));
             let result = match &call.body {
-                Some((kind, bytes)) => {
-                    self.google.agent.run(request.header("Content-Type", kind).body(bytes.as_slice())?)
-                }
+                Some((kind, bytes)) => self
+                    .google
+                    .agent
+                    .run(request.header("Content-Type", kind).body(bytes.as_slice())?),
                 None => self.google.agent.run(request.body(())?),
             };
             let error = match result {
@@ -248,10 +261,15 @@ impl Drive {
                 Ok(mut response) => {
                     let status = response.status();
                     let body = response.body_mut().read_to_vec().unwrap_or_default();
-                    let failure = serde_json::from_slice::<Failure>(&body).ok().map(|failure| failure.error);
-                    let too_fast = failure.iter().flat_map(|failure| &failure.errors).any(|error| {
-                        matches!(error.reason.as_str(), "rateLimitExceeded" | "userRateLimitExceeded")
-                    });
+                    let failure =
+                        serde_json::from_slice::<Failure>(&body).ok().map(|failure| failure.error);
+                    let too_fast =
+                        failure.iter().flat_map(|failure| &failure.errors).any(|error| {
+                            matches!(
+                                error.reason.as_str(),
+                                "rateLimitExceeded" | "userRateLimitExceeded"
+                            )
+                        });
                     let text = failure.map_or(status.to_string(), |failure| failure.message);
                     let error = anyhow::anyhow!("Google Drive refused: {text}");
                     if !(status.is_server_error() || status.as_u16() == 429 || too_fast) {
@@ -282,8 +300,10 @@ fn details(name: &str, parent: Option<&str>, kind: &str, properties: &[(&str, &s
 
 /// Drive allows any name, including ones that would leave the folder.
 fn safe_name(name: &str) -> String {
-    let name: String =
-        name.chars().map(|c| if c.is_control() || r#"/\:*?"<>|"#.contains(c) { '-' } else { c }).collect();
+    let name: String = name
+        .chars()
+        .map(|c| if c.is_control() || r#"/\:*?"<>|"#.contains(c) { '-' } else { c })
+        .collect();
     let name = name.trim_matches(['.', ' ']);
     if name.is_empty() { "video".into() } else { name.into() }
 }
@@ -303,12 +323,14 @@ mod tests {
         assert!(connected.download(&video, folder.path()).is_err());
         assert!(connected.find("mimeType != 'nothing'").unwrap().is_empty());
 
-        let signed_in = google.google().pick_videos(None, |page| google.agree(page, &[&video])).unwrap();
+        let signed_in =
+            google.google().pick_videos(None, |page| google.agree(page, &[&video])).unwrap();
         let drive = Drive::just_signed_in(google.google(), &signed_in);
         let path = drive.download(&signed_in.picked[0], folder.path()).unwrap();
         assert_eq!(path, folder.path().join("Screen recording.mp4"));
         assert_eq!(fs::read(&path).unwrap(), b"video");
-        let modified: Timestamp = fs::metadata(&path).unwrap().modified().unwrap().try_into().unwrap();
+        let modified: Timestamp =
+            fs::metadata(&path).unwrap().modified().unwrap().try_into().unwrap();
         assert_eq!(modified, "2026-12-27T09:20:10Z".parse().unwrap());
     }
 
