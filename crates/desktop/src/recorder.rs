@@ -300,6 +300,7 @@ mod tests {
     fn a_recording_keeps_time_without_new_pictures_or_sound() {
         let (recorder, writer) = Recorder::start().unwrap();
         recorder.hear([0.5; 1600].into_iter());
+        let started = Instant::now();
         recorder.show(320, 200, 1280, &plain([255, 0, 0, 0], 320, 200), true);
         let shape = Shape { width: 8, height: 8, pixels: vec![255; 256], tip: (0, 0) };
         recorder.point(|pointer| *pointer = Pointer { at: Some((100, 100)), shape });
@@ -307,12 +308,16 @@ mod tests {
         recorder.highlight(true);
         recorder.point(|pointer| pointer.at = Some((160, 100)));
         recorder.hear([0.5; 1600].into_iter());
+        let heard = started.elapsed().as_millis() as usize * AUDIO_RATE / 1000;
         std::thread::sleep(Duration::from_millis(700));
         recorder.highlight(false);
+        // Busy computers sleep for longer than asked.
+        let lasted = started.elapsed().as_millis() as u64;
         let recording = recorder.finish(writer, "laptop".into()).unwrap();
 
         // What came before the first picture is dropped, and the gap before the second is silence.
-        assert!((10_000..13_000).contains(&recording.sound.len()), "{}", recording.sound.len());
+        let length = recording.sound.len();
+        assert!(length.abs_diff(heard) < 1_800, "{length} samples, not {heard}");
         assert_eq!(recording.sound[0], 0.0);
         assert!((recording.sound.last().unwrap() - 0.5).abs() < 0.01);
         assert_eq!(recording.highlights.len(), 1);
@@ -320,7 +325,11 @@ mod tests {
 
         let video = &recording.video;
         assert_eq!((video.width, video.height), (320, 200));
-        assert!((1400..1900).contains(&video.duration_ms), "{}", video.duration_ms);
+        assert!(
+            video.duration_ms.abs_diff(lasted) <= 400,
+            "{} ms, not {lasted}",
+            video.duration_ms
+        );
         let mut frames = Vec::new();
         video
             .frames(&[2, 6], |_, frame| {
