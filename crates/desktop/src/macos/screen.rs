@@ -327,7 +327,10 @@ impl Output {
 fn show(sample: &CMSampleBuffer, recorder: &Recorder) {
     // SAFETY: the picture is only read between locking and unlocking it.
     unsafe {
-        let Some(picture) = sample.image_buffer() else { return };
+        let Some(picture) = sample.image_buffer() else {
+            eprintln!("TEMPORARY {} nothing", jiff::Timestamp::now());
+            return;
+        };
         if CVPixelBufferLockBaseAddress(&picture, CVPixelBufferLockFlags::ReadOnly) != 0 {
             return;
         }
@@ -336,6 +339,8 @@ fn show(sample: &CMSampleBuffer, recorder: &Recorder) {
                 (CVPixelBufferGetWidth(&picture), CVPixelBufferGetHeight(&picture));
             let stride = CVPixelBufferGetBytesPerRow(&picture);
             let pixels = std::slice::from_raw_parts(start.as_ptr().cast::<u8>(), stride * height);
+            let sum: u64 = pixels.iter().step_by(97).map(|byte| u64::from(*byte)).sum();
+            eprintln!("TEMPORARY {} {sum}", jiff::Timestamp::now());
             recorder.show(width, height, stride, pixels, false);
         }
         CVPixelBufferUnlockBaseAddress(&picture, CVPixelBufferLockFlags::ReadOnly);

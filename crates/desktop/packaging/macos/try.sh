@@ -32,8 +32,7 @@ screencapture -x "$results/1-start.png"
 (sleep 5 && afplay "$results/talk.aiff") &
 "$results/act" "$results/3-last-page.png" &
 actor=$!
-sleep 10
-screencapture -x "$results/2-recording.png"
+[ "$(uname -m)" = arm64 ] || { sleep 10; screencapture -x "$results/2-recording.png"; }
 wait $actor
 
 for _ in $(seq 90); do
