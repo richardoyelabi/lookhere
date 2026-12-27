@@ -2,7 +2,7 @@
 
 Lookhere turns a screen recording, with your voice, into a small bundle that any AI agent or person can read and act on. It is completely free, open source and local-first: nothing leaves your device unless you send it or connect your own Google Drive.
 
-**Status: early.** You can [record on a Linux desktop](docs/desktop.md), or use the command below on video files. macOS and Windows come next. Joining recordings through Google Drive is built, but not yet tried with a real account. See the [plan](docs/plan/plan.md).
+**Status: early.** You can [record on a Linux desktop or a Mac](docs/desktop.md), or use the command below on video files. Windows comes next. Joining recordings through Google Drive is built, but not yet tried with a real account. See the [plan](docs/plan/plan.md).
 
 ## Use it
 

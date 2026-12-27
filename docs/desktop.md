@@ -2,7 +2,7 @@
 
 Press a shortcut, talk while you show something, and press it again. Lookhere makes a small bundle you can look over and hand to any agent.
 
-It runs on Linux with Wayland. macOS and Windows come next.
+It runs on Linux with Wayland, and on [macOS](#on-a-mac). Windows comes next.
 
 ## Install
 
@@ -53,6 +53,23 @@ Where apps cannot have shortcuts, add one in your desktop's keyboard settings th
 
 It was tested in a virtual GNOME 50 desktop, with simulated keys and pointer and a tone as the microphone. **Not tried yet:** a real computer, KDE, Hyprland and Sway, several monitors, scaled screens, and recordings longer than a few minutes.
 
+## On a Mac
+
+You need macOS 13 or later. Download `lookhere-macos-15` for a Mac with an Apple processor, or `lookhere-macos-15-intel` for an older one, from the same [build](https://github.com/richardoyelabi/lookhere/actions/workflows/ci.yml?query=branch%3Amain). Open the disk image and drag **Lookhere** to Applications.
+
+The app is not signed with an Apple membership yet, so macOS stops it the first time. Go to **System Settings, Privacy & Security**, and press **Open Anyway**.
+
+It works as above, with these differences:
+
+- **Shortcuts are ⌃⌥R to record and ⌃⌥H to highlight.** They need no permission.
+- **It records the screen the pointer is on** when you start. Large screens are saved at up to 2560 pixels across.
+- **The first recording asks for the screen and the microphone.** After allowing the screen, quit Lookhere and open it again. macOS may check now and then that you still want this. Until the app is signed, each new version has to be allowed again.
+- **Stop** with the shortcut, the button in the menu bar, or by opening Lookhere again.
+
+`ffmpeg` is [inside the app](third-party.md), so there is nothing else to install.
+
+It was tested on GitHub's Macs, with simulated keys and pointer and a computer voice as the microphone. **Not tried yet:** a Mac someone uses, the permission questions, several monitors, and long recordings.
+
 ## If something goes wrong
 
 - **"No speech was heard":** check that the right microphone is chosen in your sound settings.
@@ -67,4 +84,6 @@ sudo apt install cmake clang ffmpeg libwebkit2gtk-4.1-dev libpipewire-0.3-dev li
 cargo run -p lookhere-desktop
 ```
 
-For a package: `cargo install cargo-deb`, then `cargo deb -p lookhere-desktop`.
+On a Mac, `brew install cmake ffmpeg`, then the same `cargo run`. To make the app, follow the `mac` job in [`ci.yml`](../.github/workflows/ci.yml).
+
+For a Linux package: `cargo install cargo-deb`, then `cargo deb -p lookhere-desktop`.
