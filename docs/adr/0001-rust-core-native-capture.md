@@ -8,8 +8,8 @@ One Rust library turns a recording into a bundle: it picks moments, crops images
 
 - **Capture:** ScreenCaptureKit on macOS, Windows Graphics Capture, PipeWire on Linux.
 - **Speech:** whisper.cpp, with a small model by default.
-- **On-screen text:** the system's own OCR, or the `ocrs` crate on Linux.
-- **Video files:** a bundled LGPL build of ffmpeg, as a separate program.
+- **On-screen text:** PaddleOCR's small models, run in Rust by `rten`. See [record 5](0005-read-screens-with-paddleocr.md).
+- **Video files:** a bundled LGPL build of ffmpeg, as a separate program. Until there are installers, the one already on the computer.
 
 ## Why
 

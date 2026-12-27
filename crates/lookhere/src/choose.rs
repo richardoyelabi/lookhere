@@ -179,7 +179,7 @@ mod tests {
         let mut candidates: Vec<_> = (0..500).map(|i| candidate(i * 600, 2.0)).collect();
         candidates[250].score = 5.0;
         let said = Said { from_ms: 0, to_ms: 300_000, text: "word ".repeat(750) };
-        let choice = choose(candidates, &[said.clone()], 300_000, 2.0, SCREEN);
+        let choice = choose(candidates, std::slice::from_ref(&said), 300_000, 2.0, SCREEN);
         let total = cost(&choice) + HEADER + u64::from(tokens::text(&said.text));
         assert!(total <= EVERYTHING, "{total}");
         assert!(choice.moments.iter().any(|m| m.candidate.at_ms == 150_000 && m.look.is_some()));
@@ -189,9 +189,14 @@ mod tests {
 
     #[test]
     fn whole_screens_go_to_what_was_talked_over_most() {
-        let choice = choose((1..6).map(|i| candidate(i * 1000, 2.0)).collect(), &[], 300_000, 2.0, SCREEN);
-        let screens: Vec<_> =
-            choice.moments.iter().filter(|m| m.screen.is_some()).map(|m| m.candidate.at_ms).collect();
+        let choice =
+            choose((1..6).map(|i| candidate(i * 1000, 2.0)).collect(), &[], 300_000, 2.0, SCREEN);
+        let screens: Vec<_> = choice
+            .moments
+            .iter()
+            .filter(|m| m.screen.is_some())
+            .map(|m| m.candidate.at_ms)
+            .collect();
         assert_eq!(screens, [3000, 4000, 5000]);
     }
 

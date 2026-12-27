@@ -82,9 +82,11 @@ pub fn parse_transcript(text: &str) -> Result<Vec<Said>> {
 }
 
 fn parse_time(text: &str) -> Result<u64> {
-    let seconds = text.trim().replace(',', ".").split(':').try_fold(0.0, |total, part| {
-        part.parse::<f64>().map(|part| total * 60.0 + part)
-    });
+    let seconds = text
+        .trim()
+        .replace(',', ".")
+        .split(':')
+        .try_fold(0.0, |total, part| part.parse::<f64>().map(|part| total * 60.0 + part));
     Ok((seconds.with_context(|| format!("\"{text}\" is not a time"))? * 1000.0).round() as u64)
 }
 
@@ -94,10 +96,11 @@ mod tests {
 
     #[test]
     fn reads_vtt_and_srt() {
-        let vtt = "WEBVTT\n\nNOTE made by hand\n\n00:01.500 --> 00:03.000 align:start\nHello\nthere\n";
+        let vtt =
+            "WEBVTT\n\nNOTE made by hand\n\n00:01.500 --> 00:03.000 align:start\nHello\nthere\n";
         let srt = "1\n00:00:01,500 --> 00:00:03,000\nHello there\n\n2\n01:00:00,000 --> 01:00:01,000\nBye\n";
         let hello = Said { from_ms: 1500, to_ms: 3000, text: "Hello there".into() };
-        assert_eq!(parse_transcript(vtt).unwrap(), [hello.clone()]);
+        assert_eq!(parse_transcript(vtt).unwrap(), std::slice::from_ref(&hello));
         let srt = parse_transcript(srt).unwrap();
         assert_eq!(srt[0], hello);
         assert_eq!((srt[1].from_ms, srt[1].text.as_str()), (3_600_000, "Bye"));

@@ -127,10 +127,8 @@ impl Watcher {
 
     fn consider_state(&mut self, frame: &Gray, now: usize) {
         let last = self.seen.last().expect("the first frame is always a state");
-        let new = without_pointer(
-            changed_regions(&last.frame, frame),
-            &[self.pointer, last.pointer],
-        );
+        let new =
+            without_pointer(changed_regions(&last.frame, frame), &[self.pointer, last.pointer]);
         let settled = if is_large(&new) {
             self.still >= SETTLED
         } else {
@@ -147,11 +145,8 @@ impl Watcher {
             self.restless_since = Some(now);
         }
         let same_as = self.seen.iter().position(|seen| {
-            without_pointer(
-                changed_regions(&seen.frame, frame),
-                &[self.pointer, seen.pointer],
-            )
-            .is_empty()
+            without_pointer(changed_regions(&seen.frame, frame), &[self.pointer, seen.pointer])
+                .is_empty()
         });
         let unchanged = if is_large(&new) { self.still } else { self.quiet };
         let screen = (frame.width * frame.height) as f32;
@@ -200,11 +195,17 @@ impl Watcher {
         // Typing under the pointer while something else changes can look like a move.
         let left_plain = gain(&left_from) < 0.0;
         let came_with_detail = arrived.is_some_and(|region| gain(region) > 0.0);
-        let sure = if step.len() > 2 { left_plain && came_with_detail } else { left_plain || came_with_detail };
+        let sure = if step.len() > 2 {
+            left_plain && came_with_detail
+        } else {
+            left_plain || came_with_detail
+        };
         let to = match arrived.filter(|_| sure) {
             Some(region) => tip(before, after, region),
             // A slow move leaves one small smear that covers both places.
-            None if known.is_some() && step.len() == 1 && is_small(&left_from) => left_from.center(),
+            None if known.is_some() && step.len() == 1 && is_small(&left_from) => {
+                left_from.center()
+            }
             _ => return,
         };
         if known.is_none() {
@@ -219,9 +220,7 @@ impl Watcher {
         }
         self.pointer = Some(to);
         let radius = REST_RADIUS * after.width.max(after.height) as f32;
-        let stayed = self
-            .rest
-            .is_some_and(|(_, (x, y))| (x - to.0).hypot(y - to.1) <= radius);
+        let stayed = self.rest.is_some_and(|(_, (x, y))| (x - to.0).hypot(y - to.1) <= radius);
         if !stayed {
             self.end_rest(now);
             self.rest = Some((now, to));
@@ -256,22 +255,17 @@ fn near(region: &Rect, (x, y): Point) -> bool {
 }
 
 fn without_pointer(regions: Vec<Rect>, pointers: &[Option<Point>]) -> Vec<Rect> {
-    let at_pointer = |region: &Rect| pointers.iter().flatten().any(|pointer| near(region, *pointer));
-    regions
-        .into_iter()
-        .filter(|region| !(is_small(region) && at_pointer(region)))
-        .collect()
+    let at_pointer =
+        |region: &Rect| pointers.iter().flatten().any(|pointer| near(region, *pointer));
+    regions.into_iter().filter(|region| !(is_small(region) && at_pointer(region))).collect()
 }
 
 /// Bounding boxes of touching changed cells.
 fn changed_regions(before: &Gray, after: &Gray) -> Vec<Rect> {
     let (columns, rows) = (after.width.div_ceil(CELL), after.height.div_ceil(CELL));
     let mut difference = vec![0u32; columns * rows];
-    for (y, (old, new)) in before
-        .pixels
-        .chunks(after.width)
-        .zip(after.pixels.chunks(after.width))
-        .enumerate()
+    for (y, (old, new)) in
+        before.pixels.chunks(after.width).zip(after.pixels.chunks(after.width)).enumerate()
     {
         let row = &mut difference[y / CELL * columns..][..columns];
         for (x, (a, b)) in old.iter().zip(new).enumerate() {
@@ -434,7 +428,8 @@ mod tests {
     #[test]
     fn a_pointer_that_moved_during_a_big_change_is_found_again() {
         let blank = Screen::blank();
-        let page = (0..5).fold(Screen::blank(), |page, row| page.with_box(20, 20 + row * 30, 90, 9));
+        let page =
+            (0..5).fold(Screen::blank(), |page, row| page.with_box(20, 20 + row * 30, 90, 9));
         let changes = watch([
             (blank.pointer(200, 20), 5),
             (blank.pointer(230, 40), 8),
@@ -452,11 +447,7 @@ mod tests {
         for row in 95..101 {
             over.pixels[row * 320 + 200..][..5].fill(60);
         }
-        let changes = watch([
-            (button.pointer(20, 20), 5),
-            (button.pointer(60, 40), 8),
-            (over, 10),
-        ]);
+        let changes = watch([(button.pointer(20, 20), 5), (button.pointer(60, 40), 8), (over, 10)]);
         assert_eq!(changes.states.len(), 1);
         assert_eq!(changes.rests.len(), 2);
     }

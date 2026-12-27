@@ -159,7 +159,8 @@ struct Difference<'a> {
 impl<'a> Difference<'a> {
     fn between(before: &'a Scene, after: &'a Scene, scale: f32) -> Self {
         let changed = |line: &TextLine| after.regions.iter().any(|r| r.overlap(&line.rect) > 0.0);
-        let mut old: Vec<&TextLine> = before.lines.iter().filter(|line| is_readable(line)).collect();
+        let mut old: Vec<&TextLine> =
+            before.lines.iter().filter(|line| is_readable(line)).collect();
         let mut new: Vec<&TextLine> = after.lines.iter().filter(|line| is_readable(line)).collect();
         let mut pair_off = |alike: &dyn Fn(&TextLine, &TextLine) -> bool| {
             let mut pairs = Vec::new();
@@ -186,8 +187,7 @@ impl<'a> Difference<'a> {
         let covered = pair_off(&|a, b| {
             a.rect.overlap(&b.rect) > 0.0 && letters(&a.text).starts_with(&letters(&b.text))
         });
-        let became =
-            pair_off(&|a, b| a.rect.overlap(&b.rect) > 0.0 && shift(a, b) < 6.0 * scale);
+        let became = pair_off(&|a, b| a.rect.overlap(&b.rect) > 0.0 && shift(a, b) < 6.0 * scale);
         new.retain(|line| changed(line));
         old.extend(covered.iter().map(|(before, _)| *before));
         old.retain(|line| changed(line));
@@ -203,7 +203,10 @@ impl<'a> Difference<'a> {
             .filter(|(x, y)| x.abs().min(y.abs()) < 4.0 * scale)
             .collect();
         let together = |step: &(f32, f32)| {
-            steps.iter().filter(|other| (step.0 - other.0).hypot(step.1 - other.1) < 4.0 * scale).count()
+            steps
+                .iter()
+                .filter(|other| (step.0 - other.0).hypot(step.1 - other.1) < 4.0 * scale)
+                .count()
         };
         let most = steps.iter().map(together).max().unwrap_or(0);
         most >= 4 && 2 * most >= self.appeared.len().max(self.moved.len())
@@ -318,7 +321,8 @@ impl Recording<'_> {
                     line: clip(&(self.pointer_note(index) + &fact.line), LONGEST_LINE),
                     score: fact.score + if nearby && fact.score > WORTH_A_LINE { 1.0 } else { 0.0 },
                     look: fact.look,
-                    spoken_over: (fact.new_screen || scene.share > LARGE).then(|| self.spoken(at_ms, until(at_ms))),
+                    spoken_over: (fact.new_screen || scene.share > LARGE)
+                        .then(|| self.spoken(at_ms, until(at_ms))),
                     needs_screen: false,
                     new_screen: fact.new_screen,
                 }
@@ -358,7 +362,8 @@ impl Recording<'_> {
         }
         let before = &self.scenes[index - 1];
         let difference = Difference::between(before, scene, self.scale);
-        let mostly_new = 2 * (difference.appeared.len() + difference.became.len()) > scene.lines.len()
+        let mostly_new = 2 * (difference.appeared.len() + difference.became.len())
+            > scene.lines.len()
             || 2 * (difference.gone.len() + difference.became.len()) > before.lines.len();
         let (name, old_name) = (
             name_screen(&everything, self.height),
@@ -444,8 +449,8 @@ impl Recording<'_> {
             places.extend(appeared.iter().map(|(_, place)| *place));
             score = score.max(if shown_for.is_some() { 3.5 } else { 3.0 });
         }
-        let others = if difference.moved.len() > 1 { difference.moved.len() } else { 0 }
-            + altered - became.len();
+        let others = if difference.moved.len() > 1 { difference.moved.len() } else { 0 } + altered
+            - became.len();
         if others > 0 {
             let texts = if others == 1 { "text" } else { "texts" };
             parts.push(format!("{others} other {texts} moved or changed"));
@@ -453,7 +458,10 @@ impl Recording<'_> {
         }
         let explained = !appeared.is_empty() || (reflowed && !became.is_empty());
         if !difference.gone.is_empty() && (!explained || difference.moved.len() == 1) {
-            parts.push(format!("{} disappeared", list(&blocks(&difference.gone, self.scale), quotes)));
+            parts.push(format!(
+                "{} disappeared",
+                list(&blocks(&difference.gone, self.scale), quotes)
+            ));
         }
         if parts.is_empty() {
             let place = union_all(&scene.regions).unwrap_or_default();
@@ -477,7 +485,9 @@ impl Recording<'_> {
     fn shown_for(&self, index: usize, appeared: &[(String, Rect)]) -> Option<u64> {
         let next = self.scenes.get(index + 1)?;
         let stays = appeared.iter().any(|(text, place)| {
-            next.lines.iter().any(|line| place.overlap(&line.rect) > 0.0 && text.contains(&line.text))
+            next.lines
+                .iter()
+                .any(|line| place.overlap(&line.rect) > 0.0 && text.contains(&line.text))
         });
         let shown = next.at_ms - self.scenes[index].at_ms;
         (!stays && shown < BRIEF_MS).then_some(shown)
@@ -566,9 +576,9 @@ impl Recording<'_> {
                 .map(|scene| scene.at_ms)
                 .find(|at| *at > pause.from_ms)
                 .unwrap_or(self.duration_ms);
-            let on = self.pointed_text(scene, pause.at).map(|(how, line)| {
-                format!(" {how} {}", quote(&line.text))
-            });
+            let on = self
+                .pointed_text(scene, pause.at)
+                .map(|(how, line)| format!(" {how} {}", quote(&line.text)));
             let on = on.unwrap_or_default();
             let still = still_until.saturating_sub(pause.from_ms);
             let still = if still >= BRIEF_MS {
@@ -590,13 +600,23 @@ impl Recording<'_> {
         found
     }
 
-    fn pointed_text<'s>(&self, scene: &'s Scene, at: (f32, f32)) -> Option<(&'static str, &'s TextLine)> {
+    fn pointed_text<'s>(
+        &self,
+        scene: &'s Scene,
+        at: (f32, f32),
+    ) -> Option<(&'static str, &'s TextLine)> {
         if let Some(line) = self.text_near(scene, at, 60.0) {
             let touching = line.rect.distance(at) <= 16.0 * self.scale;
             return Some((if touching { "on" } else { "near" }, line));
         }
         let level = scene.lines.iter().filter(|line| {
-            is_readable(line) && line.rect.top <= at.1 && at.1 <= line.rect.bottom
+            is_readable(line)
+                && line.rect.grow(12.0 * self.scale).same_row(&Rect::new(
+                    at.0,
+                    at.1,
+                    at.0,
+                    at.1 + 1.0,
+                ))
         });
         level
             .min_by(|a, b| a.rect.distance(at).total_cmp(&b.rect.distance(at)))
@@ -606,18 +626,21 @@ impl Recording<'_> {
     /// The pointer's surroundings, stretched along its row so a table cell keeps its label.
     fn pointed_area(&self, scene: &Scene, (x, y): (f32, f32)) -> Rect {
         let unit = self.scale;
-        let around = Rect::new(x - 140.0 * unit, y - 70.0 * unit, x + 140.0 * unit, y + 70.0 * unit);
+        let around =
+            Rect::new(x - 140.0 * unit, y - 70.0 * unit, x + 140.0 * unit, y + 70.0 * unit);
         let Some((_, on)) = self.pointed_text(scene, (x, y)) else { return around };
         let row = scene.lines.iter().filter(|line| {
             line.rect.same_row(&on.rect)
                 && line.rect.left > x - 580.0 * unit
                 && line.rect.right < x + 580.0 * unit
         });
-        row.map(|line| Rect { top: around.top, bottom: around.bottom, ..line.rect })
-            .fold(around, |area, line| {
+        row.map(|line| Rect { top: around.top, bottom: around.bottom, ..line.rect }).fold(
+            around,
+            |area, line| {
                 let wider = area.union(&line);
                 if wider.width() <= WIDEST_LOOK * unit { wider } else { area }
-            })
+            },
+        )
     }
 
     /// Someone kept talking about a screen that did nothing. Show what they were looking at.
@@ -626,9 +649,9 @@ impl Recording<'_> {
         for said in self.narration {
             let window = said.from_ms.saturating_sub(NEARBY_MS)..said.to_ms + NEARBY_MS;
             let scene = self.scene_at(said.from_ms);
-            let busy = others.iter().any(|other| {
-                other.score >= WORTH_A_LINE && window.contains(&other.at_ms)
-            });
+            let busy = others
+                .iter()
+                .any(|other| other.score >= WORTH_A_LINE && window.contains(&other.at_ms));
             let pointed = self.pauses.iter().any(|pause| {
                 others.iter().any(|other| other.at_ms == pause.from_ms && other.shot == pause.shot)
                     && pause.from_ms <= said.from_ms
@@ -741,8 +764,10 @@ mod tests {
     fn a_new_screen_is_named_by_its_largest_text_and_title() {
         let mut heading = text("Customers", 200.0, 100.0);
         heading.rect.right += 60.0;
-        let lines = vec![text("shop.example/customers", 50.0, 5.0), text("Name", 200.0, 200.0), heading];
-        let found = find(&[scene(0, page(), vec![WHOLE]), scene(9000, lines, vec![WHOLE])], &[], &[]);
+        let lines =
+            vec![text("shop.example/customers", 50.0, 5.0), text("Name", 200.0, 200.0), heading];
+        let found =
+            find(&[scene(0, page(), vec![WHOLE]), scene(9000, lines, vec![WHOLE])], &[], &[]);
         assert_eq!(found[0].line, "starts on \"Address\"");
         assert_eq!(found[1].line, "screen became \"Customers\" in \"shop.example/customers\"");
         assert!(found[1].new_screen);
@@ -751,9 +776,15 @@ mod tests {
     #[test]
     fn scrolling_is_minor() {
         let rows = |shift: f32| -> Vec<TextLine> {
-            (0..8).map(|i| text(&format!("Row number {i}"), 100.0, i as f32 * 60.0 + shift)).collect()
+            (0..8)
+                .map(|i| text(&format!("Row number {i}"), 100.0, i as f32 * 60.0 + shift))
+                .collect()
         };
-        let found = find(&[scene(0, rows(200.0), vec![WHOLE]), scene(9000, rows(80.0), vec![WHOLE])], &[], &[]);
+        let found = find(
+            &[scene(0, rows(200.0), vec![WHOLE]), scene(9000, rows(80.0), vec![WHOLE])],
+            &[],
+            &[],
+        );
         assert_eq!(found[1].line, "scrolled");
         assert!(found[1].score < WORTH_A_LINE);
     }
@@ -816,8 +847,17 @@ mod tests {
         };
         let mut other = lines(400.0, 300.0);
         other[4].rect.right += 90.0;
-        other.extend(["Invoice", "Designer", "Blocks", "Footer", "Totals", "Export"].iter().enumerate().map(|(i, w)| text(w, 20.0, 100.0 + i as f32 * 50.0)));
-        let found = find(&[scene(0, lines(100.0, 100.0), vec![WHOLE]), scene(5000, other, vec![WHOLE])], &[], &[]);
+        other.extend(
+            ["Invoice", "Designer", "Blocks", "Footer", "Totals", "Export"]
+                .iter()
+                .enumerate()
+                .map(|(i, w)| text(w, 20.0, 100.0 + i as f32 * 50.0)),
+        );
+        let found = find(
+            &[scene(0, lines(100.0, 100.0), vec![WHOLE]), scene(5000, other, vec![WHOLE])],
+            &[],
+            &[],
+        );
         assert!(found[1].new_screen, "{}", found[1].line);
     }
 
@@ -848,8 +888,11 @@ mod tests {
 
     #[test]
     fn a_rest_beside_a_row_names_the_row() {
-        let found =
-            find(&[scene(0, page(), vec![WHOLE])], &[pause(5000, 9000, (500.0, 210.0))], &[said(5000, 9000)]);
+        let found = find(
+            &[scene(0, page(), vec![WHOLE])],
+            &[pause(5000, 9000, (500.0, 210.0))],
+            &[said(5000, 9000)],
+        );
         assert!(found[1].line.starts_with("pointer rested level with \"Postcode\""));
         assert!(found[1].look.unwrap().left <= 100.0);
     }

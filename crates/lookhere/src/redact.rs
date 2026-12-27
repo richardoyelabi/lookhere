@@ -109,7 +109,10 @@ mod tests {
             (["ghp_", "abcdefghijklmnopqrstuvwxyz0123456789"].concat(), "[token hidden]"),
             (["AKIA", "IOSFODNN7EXAMPLE"].concat(), "[API key hidden]"),
             (["eyJhbGciOiJI", ".eyJzdWIiOiIx", ".abc"].concat(), "[token hidden]"),
-            ("Authorization: Bearer abcdef0123456789".into(), "Authorization: Bearer [token hidden]"),
+            (
+                "Authorization: Bearer abcdef0123456789".into(),
+                "Authorization: Bearer [token hidden]",
+            ),
             ("password = hunter2222".into(), "password = [password hidden]"),
             ("client_secret=abcdefgh12".into(), "client_secret=[secret hidden]"),
             ("Card 4242 4242 4242 4242 ok".into(), "Card [card number hidden] ok"),

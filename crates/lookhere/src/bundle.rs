@@ -108,7 +108,10 @@ impl Thread {
     /// The text of index.md and what reading the bundle costs.
     pub fn index(&self) -> (String, Tokens) {
         let cost = |pick: fn(&Moment) -> &Option<Picture>| -> u32 {
-            self.moments().filter_map(|m| pick(m).as_ref()).map(|p| tokens::image(p.width, p.height)).sum()
+            self.moments()
+                .filter_map(|m| pick(m).as_ref())
+                .map(|p| tokens::image(p.width, p.height))
+                .sum()
         };
         let (look, screens) = (cost(|m| &m.look), cost(|m| &m.screen));
         let mut tokens = Tokens { index: 0, look, everything: 0 };
@@ -171,7 +174,7 @@ impl Thread {
     }
 
     /// Every file in the bundle, by path.
-    fn files(&self) -> Result<Vec<(String, Vec<u8>)>> {
+    pub(crate) fn files(&self) -> Result<Vec<(String, Vec<u8>)>> {
         let (index, tokens) = self.index();
         let mut files = vec![("index.md".to_string(), index.into_bytes())];
         let mut entries = Vec::new();
@@ -181,7 +184,11 @@ impl Thread {
                     picture.as_ref().map(|picture| {
                         let path = image_path(folder, &moment.id);
                         files.push((path.clone(), picture.png.clone()));
-                        ImageEntry { path, size: (picture.width, picture.height), area: picture.area }
+                        ImageEntry {
+                            path,
+                            size: (picture.width, picture.height),
+                            area: picture.area,
+                        }
                     })
                 };
                 entries.push(MomentEntry {
@@ -251,7 +258,11 @@ impl Thread {
             .with_context(|| format!("{} is not a Lookhere bundle", folder.display()))?;
         let file: ThreadFile = serde_json::from_slice(&json)
             .with_context(|| format!("{} is damaged", path.display()))?;
-        ensure!(file.spec.starts_with("lookhere/1."), "{} is from a newer Lookhere", path.display());
+        ensure!(
+            file.spec.starts_with("lookhere/1."),
+            "{} is from a newer Lookhere",
+            path.display()
+        );
         let mut moments = file.moments;
         let takes = file
             .takes
@@ -279,7 +290,8 @@ impl Thread {
 }
 
 fn is_id(text: &str) -> bool {
-    !text.is_empty() && text.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    !text.is_empty()
+        && text.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
 fn image_path(folder: &str, id: &str) -> String {
@@ -334,7 +346,11 @@ fn were(number: usize, thing: &str) -> String {
 
 fn rounded(tokens: u32) -> String {
     let tokens = tokens.div_ceil(10) * 10;
-    if tokens >= 1000 { format!("{},{:03}", tokens / 1000, tokens % 1000) } else { tokens.to_string() }
+    if tokens >= 1000 {
+        format!("{},{:03}", tokens / 1000, tokens % 1000)
+    } else {
+        tokens.to_string()
+    }
 }
 
 fn gap(before: &Take, take: &Take) -> String {
@@ -472,7 +488,10 @@ mod tests {
         let mut takes = Thread::open(&path).unwrap().takes;
         assert_eq!(takes, [laptop]);
         takes.push(take("bbbb", "phone", "2026-12-27T09:18:40Z"));
-        assert_eq!(Thread::join("Both", takes).unwrap().index().0, Thread { title: "Both".into(), ..two_named("phone") }.index().0);
+        assert_eq!(
+            Thread::join("Both", takes).unwrap().index().0,
+            Thread { title: "Both".into(), ..two_named("phone") }.index().0
+        );
     }
 
     fn two_named(phone: &str) -> Thread {
@@ -512,8 +531,18 @@ mod tests {
     #[test]
     fn the_zip_leaves_out_the_data_for_tools() {
         let archive = zip::ZipArchive::new(Cursor::new(two().zip().unwrap())).unwrap();
-        let mut names: Vec<_> = archive.file_names().map(|name| name.unwrap().into_owned()).collect();
+        let mut names: Vec<_> =
+            archive.file_names().map(|name| name.unwrap().into_owned()).collect();
         names.sort_unstable();
-        assert_eq!(names, ["index.md", "look/aaaa-01.png", "look/bbbb-01.png", "screens/aaaa-02.png", "screens/bbbb-02.png"]);
+        assert_eq!(
+            names,
+            [
+                "index.md",
+                "look/aaaa-01.png",
+                "look/bbbb-01.png",
+                "screens/aaaa-02.png",
+                "screens/bbbb-02.png"
+            ]
+        );
     }
 }

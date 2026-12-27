@@ -101,7 +101,11 @@ pub fn get(download: &Download, folder: &Path, say: &dyn Fn(&str)) -> Result<Vec
             None => &fetched,
         };
         let actual = digest(bytes);
-        ensure!(actual == file.sha256, "{} has the wrong checksum, {actual}, so it was not kept", file.name);
+        ensure!(
+            actual == file.sha256,
+            "{} has the wrong checksum, {actual}, so it was not kept",
+            file.name
+        );
         save(path, bytes)?;
     }
     Ok(paths)

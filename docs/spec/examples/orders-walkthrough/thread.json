@@ -1,11 +1,11 @@
 {
   "spec": "lookhere/1.0",
-  "id": "q7m2x4kd",
+  "id": "b63d2143",
   "title": "Orders walkthrough",
   "takes": [
     {
-      "id": "k3f9",
-      "device": "Work laptop",
+      "id": "mzsh",
+      "device": "laptop",
       "started_at": "2026-12-27T09:14:02Z",
       "duration_ms": 300000,
       "narration": [
@@ -94,144 +94,376 @@
           "to_ms": 289140,
           "text": "That's everything. Thanks."
         }
-      ]
+      ],
+      "left_out": 3
     }
   ],
   "moments": [
     {
-      "id": "k3f9-01",
-      "take": "k3f9",
-      "at_ms": 20000,
-      "line": "chose \"Unpaid\" in the filter menu; 25 rows disappeared",
-      "look": {
-        "path": "look/k3f9-01.png",
-        "size": [
-          420,
-          280
-        ]
-      }
-    },
-    {
-      "id": "k3f9-02",
-      "take": "k3f9",
-      "at_ms": 65000,
-      "line": "clicked row \"#4821\"; page became \"Order #4821 Unpaid\""
-    },
-    {
-      "id": "k3f9-03",
-      "take": "k3f9",
-      "at_ms": 76500,
-      "line": "clicked \"Send reminder\" twice; nothing on screen changed",
+      "id": "mzsh-01",
+      "take": "mzsh",
+      "at_ms": 0,
+      "line": "starts on \"Orders\" in \"harbor.example/orders\"",
       "screen": {
-        "path": "screens/k3f9-03.png",
+        "path": "screens/mzsh-01.png",
         "size": [
-          1280,
-          800
+          1233,
+          771
+        ],
+        "area": [
+          0,
+          0,
+          2560,
+          1600
         ]
       }
     },
     {
-      "id": "k3f9-04",
-      "take": "k3f9",
-      "at_ms": 110000,
-      "line": "clicked \"Edit address\"; dialog \"Edit address\" opened"
-    },
-    {
-      "id": "k3f9-05",
-      "take": "k3f9",
-      "at_ms": 122000,
-      "line": "clicked \"Save\"; \"Postcode is required\" appeared",
+      "id": "mzsh-02",
+      "take": "mzsh",
+      "at_ms": 14000,
+      "line": "pointer on \"Filter\"; \"Unpaid\", \"Shipped\" appeared for 6 s",
       "look": {
-        "path": "look/k3f9-05.png",
+        "path": "look/mzsh-02.png",
         "size": [
-          448,
-          308
-        ]
-      }
-    },
-    {
-      "id": "k3f9-06",
-      "take": "k3f9",
-      "at_ms": 144000,
-      "line": "\"Address saved\" appeared for 3.5 s after a second \"Save\""
-    },
-    {
-      "id": "k3f9-07",
-      "take": "k3f9",
-      "at_ms": 149000,
-      "line": "pointed at \"12 Tanner Row\" under \"Delivery address\"",
-      "look": {
-        "path": "look/k3f9-07.png",
-        "size": [
-          476,
+          280,
           168
+        ],
+        "area": [
+          285,
+          186,
+          867,
+          534
         ]
       }
     },
     {
-      "id": "k3f9-08",
-      "take": "k3f9",
-      "at_ms": 175000,
-      "line": "switched to Invoice Designer, \"invoice-template.idz\"",
-      "screen": {
-        "path": "screens/k3f9-08.png",
-        "size": [
-          1280,
-          800
-        ]
-      }
-    },
-    {
-      "id": "k3f9-09",
-      "take": "k3f9",
-      "at_ms": 185800,
-      "line": "dragged \"LOGO\" onto \"Total due: $426.50\"",
+      "id": "mzsh-03",
+      "take": "mzsh",
+      "at_ms": 20000,
+      "line": "pointer on \"Unpaid\"; \"Filter\" became \"Filter: Unpaid\"; 51 other texts moved or changed",
       "look": {
-        "path": "look/k3f9-09.png",
+        "path": "look/mzsh-03.png",
         "size": [
-          476,
-          252
-        ]
-      }
-    },
-    {
-      "id": "k3f9-10",
-      "take": "k3f9",
-      "at_ms": 221000,
-      "line": "dialog \"Export failed\" appeared: Font \"Harbor Sans\" is not installed (error E-207).",
-      "look": {
-        "path": "look/k3f9-10.png",
-        "size": [
-          392,
+          336,
           196
+        ],
+        "area": [
+          339,
+          141,
+          1037,
+          547
         ]
       }
     },
     {
-      "id": "k3f9-11",
-      "take": "k3f9",
-      "at_ms": 263900,
-      "line": "pointed at row \"Kestrel Joinery 9 €411.75\"",
+      "id": "mzsh-04",
+      "take": "mzsh",
+      "at_ms": 27000,
+      "line": "pointer rested on \"248 orders\"; nothing on screen changed for 18 s",
       "look": {
-        "path": "look/k3f9-11.png",
+        "path": "look/mzsh-04.png",
+        "size": [
+          504,
+          196
+        ],
+        "area": [
+          0,
+          0,
+          1046,
+          407
+        ]
+      }
+    },
+    {
+      "id": "mzsh-05",
+      "take": "mzsh",
+      "at_ms": 45000,
+      "line": "pointer on \"248 orders\"; 51 other texts moved or changed; \"#4801\" and 11 more disappeared",
+      "look": {
+        "path": "look/mzsh-05.png",
         "size": [
           784,
-          196
+          420
+        ],
+        "area": [
+          642,
+          460,
+          2270,
+          1332
         ]
-      },
+      }
+    },
+    {
+      "id": "mzsh-06",
+      "take": "mzsh",
+      "at_ms": 65000,
+      "line": "pointer on \"#4821\"; screen became \"Order #4821\" in \"harbor.example/orders/4821\"",
       "screen": {
-        "path": "screens/k3f9-11.png",
+        "path": "screens/mzsh-06.png",
         "size": [
-          1280,
-          800
+          1233,
+          771
+        ],
+        "area": [
+          0,
+          0,
+          2560,
+          1600
+        ]
+      }
+    },
+    {
+      "id": "mzsh-07",
+      "take": "mzsh",
+      "at_ms": 76600,
+      "line": "pointer rested on \"Send reminder\"; nothing on screen changed for 33 s",
+      "look": {
+        "path": "look/mzsh-07.png",
+        "size": [
+          532,
+          196
+        ],
+        "area": [
+          0,
+          37,
+          1104,
+          443
+        ]
+      }
+    },
+    {
+      "id": "mzsh-08",
+      "take": "mzsh",
+      "at_ms": 110000,
+      "line": "pointer on \"Edit address\"; \"Edit address\", \"Street\", \"12 Tanner Row\" and 4 more appeared",
+      "look": {
+        "path": "look/mzsh-08.png",
+        "size": [
+          476,
+          308
+        ],
+        "area": [
+          794,
+          328,
+          1782,
+          968
+        ]
+      }
+    },
+    {
+      "id": "mzsh-09",
+      "take": "mzsh",
+      "at_ms": 116000,
+      "line": "pointer on \"12 Tanner Row\"; \"12 Tanner Row\" became \"14 Tanner Row\"",
+      "look": {
+        "path": "look/mzsh-09.png",
+        "size": [
+          280,
+          112
+        ],
+        "area": [
+          715,
+          455,
+          1297,
+          688
+        ]
+      }
+    },
+    {
+      "id": "mzsh-10",
+      "take": "mzsh",
+      "at_ms": 122000,
+      "line": "pointer on \"Save\"; \"Postcode is required\" appeared",
+      "look": {
+        "path": "look/mzsh-10.png",
+        "size": [
+          280,
+          112
+        ],
+        "area": [
+          754,
+          604,
+          1335,
+          837
+        ]
+      }
+    },
+    {
+      "id": "mzsh-11",
+      "take": "mzsh",
+      "at_ms": 141000,
+      "line": "pointer on \"Save\"; \"Save\" became \"Saving..\"; \"Postcode is required\" disappeared",
+      "look": {
+        "path": "look/mzsh-11.png",
+        "size": [
+          280,
+          112
+        ],
+        "area": [
+          787,
+          692,
+          1368,
+          924
+        ]
+      }
+    },
+    {
+      "id": "mzsh-12",
+      "take": "mzsh",
+      "at_ms": 144000,
+      "line": "pointer on \"Saving..\"; \"Address saved\" appeared for 3.6 s",
+      "look": {
+        "path": "look/mzsh-12.png",
+        "size": [
+          280,
+          112
+        ],
+        "area": [
+          1979,
+          1368,
+          2560,
+          1600
+        ]
+      }
+    },
+    {
+      "id": "mzsh-13",
+      "take": "mzsh",
+      "at_ms": 147600,
+      "line": "pointer rested near \"12 Tanner Row\"; nothing on screen changed for 27 s",
+      "look": {
+        "path": "look/mzsh-13.png",
+        "size": [
+          336,
+          196
+        ],
+        "area": [
+          335,
+          301,
+          1033,
+          707
+        ]
+      }
+    },
+    {
+      "id": "mzsh-14",
+      "take": "mzsh",
+      "at_ms": 175000,
+      "line": "screen became \"Invoice 4821\" in \"Invoice Designer - invoice-template.idz\""
+    },
+    {
+      "id": "mzsh-15",
+      "take": "mzsh",
+      "at_ms": 185800,
+      "line": "\"LOGO\" moved; \"Total due: $426.50\" disappeared",
+      "look": {
+        "path": "look/mzsh-15.png",
+        "size": [
+          280,
+          112
+        ],
+        "area": [
+          1237,
+          812,
+          1819,
+          1044
+        ]
+      }
+    },
+    {
+      "id": "mzsh-16",
+      "take": "mzsh",
+      "at_ms": 215000,
+      "line": "pointer on \"Export PDF\"; \"Exporting invoice-template.pdf.\" appeared for 6 s",
+      "look": {
+        "path": "look/mzsh-16.png",
+        "size": [
+          392,
+          140
+        ],
+        "area": [
+          873,
+          575,
+          1687,
+          865
+        ]
+      }
+    },
+    {
+      "id": "mzsh-17",
+      "take": "mzsh",
+      "at_ms": 221000,
+      "line": "pointer on \"Export PDF\"; \"Exporting invoice-template.pdf.\" became \"Export failed\"; \"Font \"Harbor Sans\" is not installed (error E-207).\", \"Close\" appeared",
+      "look": {
+        "path": "look/mzsh-17.png",
+        "size": [
+          392,
+          168
+        ],
+        "area": [
+          873,
+          630,
+          1687,
+          979
+        ]
+      }
+    },
+    {
+      "id": "mzsh-18",
+      "take": "mzsh",
+      "at_ms": 245000,
+      "line": "pointer on \"Export PDF\"; screen became \"Order #4821\" in \"harbor.example/orders/4821\""
+    },
+    {
+      "id": "mzsh-19",
+      "take": "mzsh",
+      "at_ms": 253000,
+      "line": "screen became \"Customer\" in \"harbor.example/customers\""
+    },
+    {
+      "id": "mzsh-20",
+      "take": "mzsh",
+      "at_ms": 255000,
+      "line": "\"Customer\", \"Orders\", \"Balance\" and 29 more appeared",
+      "look": {
+        "path": "look/mzsh-20.png",
+        "size": [
+          728,
+          336
+        ],
+        "area": [
+          382,
+          158,
+          1893,
+          855
+        ]
+      }
+    },
+    {
+      "id": "mzsh-21",
+      "take": "mzsh",
+      "at_ms": 266000,
+      "line": "pointer rested on \"€411.75\"; nothing on screen changed for 34 s",
+      "look": {
+        "path": "look/mzsh-21.png",
+        "size": [
+          728,
+          196
+        ],
+        "area": [
+          362,
+          269,
+          1873,
+          675
         ]
       }
     }
   ],
-  "left_out": 26,
+  "left_out": 3,
   "tokens": {
-    "index": 1165,
-    "look": 875,
-    "everything": 6042
+    "index": 1650,
+    "look": 1942,
+    "everything": 6112
   }
 }
