@@ -1,6 +1,6 @@
 # 4. Join devices through the user's own Google Drive
 
-Status: accepted, except encryption, which is **open**. 2026-12-27
+Status: accepted, 2026-12-27
 
 ## Decision
 
@@ -10,7 +10,9 @@ There is no Lookhere server and no Lookhere account. Someone who wants recording
 
 That needs one permission, `drive.file`. It covers files Lookhere made and files the user picks, and nothing else in their Drive. It is also why the user has to pick the phone's video: Lookhere cannot see files other apps put there. Google provides the picker for desktop apps.
 
-## Open: do we encrypt the files ourselves?
+## Files in Drive are plain
+
+Richard chose this on 27 December 2026. It replaces the brief's end-to-end encrypted sync.
 
 | | Plain files in Drive | Encrypted by Lookhere |
 |---|---|---|
@@ -21,7 +23,7 @@ That needs one permission, `drive.file`. It covers files Lookhere made and files
 | Phone video shared to Drive by hand | Same as the rest | Still not encrypted |
 | The brief | Departs from "end-to-end encrypted" | Matches it |
 
-**Recommendation: plain files**, for the simpler experience. Only one step differs, between writing a take and uploading it, so nothing else in the plan waits on the answer. Changing later is possible for new takes.
+Plain files are simpler to use and to build. The app must say, when connecting Drive, that Google stores the files and could technically read them. Encryption could be added later for new takes, as a step before upload.
 
 ## What Google asks for
 
