@@ -47,7 +47,11 @@ pub const SPEECH: Download = Download {
     what: "the speech model",
     url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin",
     megabytes: 57,
-    files: &[ModelFile { name: "ggml-base-q5_1.bin", sha256: "TODO", member: None }],
+    files: &[ModelFile {
+        name: "ggml-base-q5_1.bin",
+        sha256: "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
+        member: None,
+    }],
 };
 
 /// `LOOKHERE_MODELS`, or the usual place for this system.
