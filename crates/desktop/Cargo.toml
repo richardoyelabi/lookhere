@@ -1,0 +1,68 @@
+[package]
+name = "lookhere-desktop"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+license = "MIT"
+description = "Record your screen and voice, and hand them to any AI agent"
+repository = "https://github.com/richardoyelabi/lookhere"
+
+[features]
+# Serves the interface from inside the program. Packages need it; `cargo build` alone does not.
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+dirs = "6"
+jiff = { version = "1", features = ["serde"] }
+lookhere = { path = "../lookhere" }
+percent-encoding = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["image-png", "tray-icon"] }
+tauri-plugin-single-instance = "2"
+trash = "5"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ashpd = { version = "0.14", features = ["file_chooser", "global_shortcuts", "open_uri", "screencast"] }
+futures-util = "0.3"
+gtk = "0.18"
+pipewire = "0.10"
+rustix = { version = "1", features = ["fs", "system"] }
+tokio = { version = "1", features = ["macros", "sync", "time"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[package.metadata.deb]
+maintainer = "The Lookhere project"
+depends = "$auto, ffmpeg, xdg-utils, xdg-desktop-portal, libayatana-appindicator3-1"
+recommends = "pipewire, wireplumber"
+section = "utils"
+assets = [
+  ["target/release/lookhere-desktop", "usr/bin/", "755"],
+  ["packaging/io.github.richardoyelabi.Lookhere.desktop", "usr/share/applications/", "644"],
+  ["icons/icon.png", "usr/share/icons/hicolor/512x512/apps/io.github.richardoyelabi.Lookhere.png", "644"],
+  ["icons/128x128.png", "usr/share/icons/hicolor/128x128/apps/io.github.richardoyelabi.Lookhere.png", "644"],
+  ["../../LICENSE", "usr/share/doc/lookhere-desktop/copyright", "644"],
+]
+
+[package.metadata.generate-rpm]
+assets = [
+  { source = "target/release/lookhere-desktop", dest = "/usr/bin/lookhere-desktop", mode = "755" },
+  { source = "packaging/io.github.richardoyelabi.Lookhere.desktop", dest = "/usr/share/applications/", mode = "644" },
+  { source = "icons/icon.png", dest = "/usr/share/icons/hicolor/512x512/apps/io.github.richardoyelabi.Lookhere.png", mode = "644" },
+  { source = "icons/128x128.png", dest = "/usr/share/icons/hicolor/128x128/apps/io.github.richardoyelabi.Lookhere.png", mode = "644" },
+  { source = "../../LICENSE", dest = "/usr/share/licenses/lookhere-desktop/LICENSE", mode = "644" },
+]
+
+[package.metadata.generate-rpm.requires]
+"/usr/bin/ffmpeg" = "*"
+xdg-utils = "*"
+xdg-desktop-portal = "*"
+libayatana-appindicator-gtk3 = "*"
