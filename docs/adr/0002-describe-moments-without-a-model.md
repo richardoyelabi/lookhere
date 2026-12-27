@@ -1,18 +1,11 @@
 # 2. Moment lines are facts, written without a language model
 
-Status: proposed, 2026-12-27
+Status: accepted, 2026-12-27
 
-## Decision
+`index.md` is built from what was said, clicked and shown. No language model writes it.
 
-`index.md` is assembled from recorded facts: what was clicked, what text appeared or went away, which window took focus, what was said. No language model is involved by default, and the summary is a factual header rather than prose.
+- Nothing leaves the device, and there is no second large download.
+- The reader is a capable model already. It needs accurate evidence, and a wrong summary is worse than none.
+- Facts can be tested exactly.
 
-## Why
-
-- Nothing leaves the device by default, and a local language model would be another large download before the first useful result.
-- The reader is usually a capable model. It needs accurate evidence more than our interpretation, and a wrong summary is worse than none.
-- Lines built from facts can be tested exactly, so CI can check them.
-
-## Consequences
-
-- An imported video has no clicks or accessibility tree. Its lines come from OCR differences and will be plainer, with more look images. The benchmark must cover both kinds.
-- A user or a model can add a summary later. `summary.source` says who wrote it.
+The first version sees only pixels and speech, so its lines come from comparing on-screen text before and after a change. They will be plainer than the hand-written example until click data is added.
