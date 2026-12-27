@@ -375,7 +375,7 @@ mod tests {
     #[test]
     fn only_the_secret_part_of_a_line_is_covered() {
         let hidden = hide_secrets(&[line("password: hunter2222", 0.0, 0.0)]);
-        assert_eq!(hidden.lines[0].text, "password: [secret hidden]");
+        assert_eq!(hidden.lines[0].text, "password: [password hidden]");
         assert_eq!(hidden.secrets, [Rect::new(94.0, 0.0, 206.0, 20.0)]);
     }
 

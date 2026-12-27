@@ -72,7 +72,11 @@ def main():
         folder = args.rendered / fixture.name
         vtt = folder / "transcript.vtt"
         vtt.write_text(transcript(scenario["narration"], scenario["seconds_per_word"]), encoding="utf-8")
-        command += ["--transcript", vtt, folder / "recording.mp4"]
+        # The file name becomes the device name.
+        video = folder / f"{scenario.get('device', 'laptop')}.mp4"
+        video.unlink(missing_ok=True)
+        video.hardlink_to(folder / "recording.mp4")
+        command += ["--transcript", vtt, video]
     subprocess.run(command, check=True)
 
     thread = json.loads((args.out / "thread.json").read_text(encoding="utf-8"))

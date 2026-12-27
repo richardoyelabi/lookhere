@@ -58,9 +58,9 @@
   ],
   "moments": [
     {"id": "discount-applied", "from": 26, "to": 44, "shows": "SPRING10 applied", "region": [900, 240, 1400, 360]},
-    {"id": "total-unchanged", "from": 44, "to": 64, "shows": "£64.00", "region": [900, 380, 1400, 470]},
+    {"id": "total-unchanged", "from": 42, "to": 64, "shows": "£64.00", "region": [900, 380, 1400, 470]},
     {"id": "delivery-page", "from": 64, "to": 86, "shows": "Choose a delivery slot", "region": [0, 60, 1440, 900]},
     {"id": "slot-gone", "from": 106, "to": 130, "shows": "no longer available", "region": [200, 500, 900, 640]},
-    {"id": "synced-claim", "from": 150, "to": 190, "shows": "Basket synced to app", "region": [300, 280, 900, 360]}
+    {"id": "synced-claim", "from": 148, "to": 190, "shows": "Basket synced to app", "region": [300, 280, 900, 360]}
   ]
 }

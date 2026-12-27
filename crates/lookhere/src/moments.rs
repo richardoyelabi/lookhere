@@ -60,7 +60,9 @@ pub struct Candidate {
 pub const WORTH_A_LINE: f32 = 1.0;
 
 /// Changes to more of the screen than this, with mostly different text, are a new screen.
-const NEW_SCREEN: f32 = 0.4;
+const NEW_SCREEN: f32 = 0.2;
+/// Changes to more of the screen than this may need a picture of all of it.
+const LARGE: f32 = 0.4;
 const LONGEST_LINE: usize = 200;
 const LONGEST_QUOTE: usize = 110;
 const MOST_QUOTES: usize = 3;
@@ -98,6 +100,15 @@ fn shift(a: &TextLine, b: &TextLine) -> f32 {
 
 fn same_words(a: &TextLine, b: &TextLine) -> bool {
     letters(&a.text) == letters(&b.text)
+}
+
+/// The same length with a letter or two different is a misreading. Digits are never assumed wrong.
+fn is_misread(a: &TextLine, b: &TextLine) -> bool {
+    let (a, b): (Vec<char>, Vec<char>) = (a.text.chars().collect(), b.text.chars().collect());
+    let different: Vec<_> = a.iter().zip(&b).filter(|(a, b)| a != b).collect();
+    a.len() == b.len()
+        && different.len() <= if a.len() < 8 { 1 } else { 2 }
+        && !different.iter().any(|(a, b)| a.is_numeric() || b.is_numeric())
 }
 
 fn is_clock(text: &str) -> bool {
@@ -161,7 +172,7 @@ impl<'a> Difference<'a> {
             });
             pairs
         };
-        pair_off(&|a, b| same_words(a, b) && shift(a, b) < 6.0 * scale);
+        pair_off(&|a, b| (same_words(a, b) || is_misread(a, b)) && shift(a, b) < 6.0 * scale);
         // Reading can differ slightly between frames. Only changed pixels mean changed text.
         pair_off(&|a, b| a.rect.overlap(&b.rect) > 0.0 && !changed(b));
         // Something on top hides the start of a line, or stops hiding it.
@@ -171,11 +182,14 @@ impl<'a> Difference<'a> {
                 && (a_text.ends_with(&b_text) || b_text.ends_with(&a_text))
         });
         let moved = pair_off(&|a, b| same_words(a, b) && letters(&a.text).chars().count() > 2);
-        let became = pair_off(&|a, b| {
-            let cut_short = letters(&a.text).starts_with(&letters(&b.text));
-            a.rect.overlap(&b.rect) > 0.0 && shift(a, b) < 6.0 * scale && !cut_short
+        // Something on top hides the end of a line, so what was there is gone.
+        let covered = pair_off(&|a, b| {
+            a.rect.overlap(&b.rect) > 0.0 && letters(&a.text).starts_with(&letters(&b.text))
         });
+        let became =
+            pair_off(&|a, b| a.rect.overlap(&b.rect) > 0.0 && shift(a, b) < 6.0 * scale);
         new.retain(|line| changed(line));
+        old.extend(covered.iter().map(|(before, _)| *before));
         old.retain(|line| changed(line));
         Self { appeared: new, gone: old, became, moved }
     }
@@ -192,18 +206,19 @@ impl<'a> Difference<'a> {
             steps.iter().filter(|other| (step.0 - other.0).hypot(step.1 - other.1) < 4.0 * scale).count()
         };
         let most = steps.iter().map(together).max().unwrap_or(0);
-        most >= 4 && 2 * most >= self.appeared.len()
+        most >= 4 && 2 * most >= self.appeared.len().max(self.moved.len())
     }
 }
 
-/// Join lines that wrap or sit directly under each other into blocks, in reading order.
+/// Join wrapped sentences, in reading order. Short lines are more likely menus and tables.
 fn blocks(lines: &[&TextLine], scale: f32) -> Vec<(String, Rect)> {
     let mut found: Vec<(String, Rect, Rect)> = Vec::new();
     for line in lines {
-        let under = found.iter_mut().find(|(_, _, last)| {
+        let under = found.iter_mut().find(|(text, _, last)| {
             (last.left - line.rect.left).abs() < 8.0 * scale
                 && line.rect.top >= last.top
-                && line.rect.top - last.bottom < 0.15 * line.rect.height()
+                && line.rect.top - last.bottom < 0.25 * line.rect.height()
+                && text.split_whitespace().count() > 2
         });
         match under {
             Some((text, whole, last)) => {
@@ -241,7 +256,8 @@ fn name_screen(lines: &[&TextLine], height: f32) -> Option<String> {
         .filter(|line| line.rect.center().1 < bar && letters(&line.text).chars().count() >= 6)
         .max_by_key(|line| line.text.chars().count());
     let large = |line: &&&TextLine| {
-        line.rect.center().1 >= bar && letters(&line.text).chars().count() >= 4
+        let named = line.text.chars().filter(|c| c.is_alphabetic()).count() >= 3;
+        line.rect.center().1 >= bar && named && letters(&line.text).chars().count() >= 4
     };
     let largest = lines.iter().filter(large).map(|line| letter_width(line)).fold(0.0, f32::max);
     let heading = lines.iter().filter(large).find(|line| letter_width(line) > 0.85 * largest);
@@ -300,9 +316,9 @@ impl Recording<'_> {
                     at_ms,
                     shot: scene.shot,
                     line: clip(&(self.pointer_note(index) + &fact.line), LONGEST_LINE),
-                    score: fact.score + if nearby && fact.score >= WORTH_A_LINE { 1.0 } else { 0.0 },
+                    score: fact.score + if nearby && fact.score > WORTH_A_LINE { 1.0 } else { 0.0 },
                     look: fact.look,
-                    spoken_over: (scene.share > NEW_SCREEN).then(|| self.spoken(at_ms, until(at_ms))),
+                    spoken_over: (fact.new_screen || scene.share > LARGE).then(|| self.spoken(at_ms, until(at_ms))),
                     needs_screen: false,
                     new_screen: fact.new_screen,
                 }
@@ -385,8 +401,14 @@ impl Recording<'_> {
         let grew = |(before, after): &&(&TextLine, &TextLine)| {
             letters(&after.text).starts_with(&letters(&before.text))
         };
+        // A line that is whole again after something covered its end is not news either.
+        let (_, became): (Vec<_>, Vec<_>) = difference
+            .became
+            .iter()
+            .partition(|pair| grew(pair) && seen_before(pair.1) && !difference.gone.is_empty());
+        let altered = became.len();
         let became: Vec<_> =
-            difference.became.iter().filter(|pair| !reflowed || grew(pair)).take(quotes).collect();
+            became.into_iter().filter(|pair| !reflowed || grew(pair)).take(quotes).collect();
 
         let mut parts = Vec::new();
         let mut places: Vec<Rect> = Vec::new();
@@ -423,9 +445,10 @@ impl Recording<'_> {
             score = score.max(if shown_for.is_some() { 3.5 } else { 3.0 });
         }
         let others = if difference.moved.len() > 1 { difference.moved.len() } else { 0 }
-            + difference.became.len() - became.len();
+            + altered - became.len();
         if others > 0 {
-            parts.push(format!("{others} other texts moved or changed"));
+            let texts = if others == 1 { "text" } else { "texts" };
+            parts.push(format!("{others} other {texts} moved or changed"));
             score = score.max(1.5);
         }
         let explained = !appeared.is_empty() || (reflowed && !became.is_empty());
@@ -437,8 +460,10 @@ impl Recording<'_> {
             let near = self.text_near(scene, place.center(), 200.0);
             let near = near.map(|line| format!(" near {}", quote(&line.text))).unwrap_or_default();
             parts.push(format!("picture changed{near}"));
-            score = 1.5;
+            score = WORTH_A_LINE;
         }
+        // Only typing or dragging on its own carries on into the next change.
+        let ongoing = ongoing.filter(|_| appeared.is_empty() && others == 0);
         Fact {
             line: parts.join("; "),
             score,
@@ -541,13 +566,10 @@ impl Recording<'_> {
                 .map(|scene| scene.at_ms)
                 .find(|at| *at > pause.from_ms)
                 .unwrap_or(self.duration_ms);
-            let on = self
-                .text_near(scene, pause.at, 60.0)
-                .map(|line| {
-                    let on = line.rect.distance(pause.at) <= 16.0 * self.scale;
-                    format!(" {} {}", if on { "on" } else { "near" }, quote(&line.text))
-                })
-                .unwrap_or_default();
+            let on = self.pointed_text(scene, pause.at).map(|(how, line)| {
+                format!(" {how} {}", quote(&line.text))
+            });
+            let on = on.unwrap_or_default();
             let still = still_until.saturating_sub(pause.from_ms);
             let still = if still >= BRIEF_MS {
                 format!("; nothing on screen changed for {}", span(still))
@@ -568,11 +590,24 @@ impl Recording<'_> {
         found
     }
 
+    fn pointed_text<'s>(&self, scene: &'s Scene, at: (f32, f32)) -> Option<(&'static str, &'s TextLine)> {
+        if let Some(line) = self.text_near(scene, at, 60.0) {
+            let touching = line.rect.distance(at) <= 16.0 * self.scale;
+            return Some((if touching { "on" } else { "near" }, line));
+        }
+        let level = scene.lines.iter().filter(|line| {
+            is_readable(line) && line.rect.top <= at.1 && at.1 <= line.rect.bottom
+        });
+        level
+            .min_by(|a, b| a.rect.distance(at).total_cmp(&b.rect.distance(at)))
+            .map(|line| ("level with", line))
+    }
+
     /// The pointer's surroundings, stretched along its row so a table cell keeps its label.
     fn pointed_area(&self, scene: &Scene, (x, y): (f32, f32)) -> Rect {
         let unit = self.scale;
         let around = Rect::new(x - 140.0 * unit, y - 70.0 * unit, x + 140.0 * unit, y + 70.0 * unit);
-        let Some(on) = self.text_near(scene, (x, y), 40.0) else { return around };
+        let Some((_, on)) = self.pointed_text(scene, (x, y)) else { return around };
         let row = scene.lines.iter().filter(|line| {
             line.rect.same_row(&on.rect)
                 && line.rect.left > x - 580.0 * unit
@@ -809,6 +844,40 @@ mod tests {
         );
         assert_eq!(found.len(), 2);
         assert_eq!(found[1].line, "pointer rested on \"Save\"; nothing on screen changed for 55 s");
+    }
+
+    #[test]
+    fn a_rest_beside_a_row_names_the_row() {
+        let found =
+            find(&[scene(0, page(), vec![WHOLE])], &[pause(5000, 9000, (500.0, 210.0))], &[said(5000, 9000)]);
+        assert!(found[1].line.starts_with("pointer rested level with \"Postcode\""));
+        assert!(found[1].look.unwrap().left <= 100.0);
+    }
+
+    #[test]
+    fn a_menu_opening_and_closing_does_not_hide_the_menu() {
+        let covered = |mut lines: Vec<TextLine>| {
+            lines[1] = text("Post", 100.0, 200.0);
+            lines
+        };
+        let menu = text("Find payment", 140.0, 220.0);
+        let area = vec![Rect::new(130.0, 190.0, 300.0, 260.0)];
+        let scenes = [
+            scene(0, page(), vec![WHOLE]),
+            scene(5000, with(covered(page()), menu), area.clone()),
+            scene(20_000, page(), area),
+        ];
+        let found = find(&scenes, &[], &[]);
+        assert_eq!(found[1].line, "\"Find payment\" appeared");
+        assert_eq!(found[2].line, "\"Find payment\" disappeared");
+    }
+
+    #[test]
+    fn misread_letters_are_not_changes_but_digits_are() {
+        let read = |a: &str, b: &str| is_misread(&text(a, 0.0, 0.0), &text(b, 0.0, 0.0));
+        assert!(read("Squash and kale", "Sauash and kale"));
+        assert!(!read("12 Tanner Row", "14 Tanner Row"));
+        assert!(!read("Save", "Saved"));
     }
 
     #[test]

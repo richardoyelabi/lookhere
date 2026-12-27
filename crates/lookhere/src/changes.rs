@@ -175,7 +175,12 @@ impl Watcher {
         }
         let known = self.pointer.and_then(|at| step.iter().find(|region| near(region, at)));
         let left_from = known.copied().or_else(|| {
+            // Lost track of it: only two small marks of the same size are surely the pointer.
+            let [a, b] = step else { return None };
+            let (a, b) = (mark(before, after, a), mark(before, after, b));
+            let alike = (a.width() - b.width()).abs().max((a.height() - b.height()).abs()) <= 2.0;
             step.iter()
+                .filter(|_| alike)
                 .filter(|region| is_small(region) && gain(region) < 0.0)
                 .min_by(|a, b| gain(a).total_cmp(&gain(b)))
                 .copied()
@@ -192,7 +197,11 @@ impl Watcher {
                 .filter(|region| gain(region) > 0.0)
                 .max_by(|a, b| gain(a).total_cmp(&gain(b))),
         };
-        let to = match arrived {
+        // Typing under the pointer while something else changes can look like a move.
+        let left_plain = gain(&left_from) < 0.0;
+        let came_with_detail = arrived.is_some_and(|region| gain(region) > 0.0);
+        let sure = if step.len() > 2 { left_plain && came_with_detail } else { left_plain || came_with_detail };
+        let to = match arrived.filter(|_| sure) {
             Some(region) => tip(before, after, region),
             // A slow move leaves one small smear that covers both places.
             None if known.is_some() && step.len() == 1 && is_small(&left_from) => left_from.center(),
@@ -320,16 +329,22 @@ fn detail(frame: &Gray, region: &Rect) -> f32 {
         .sum()
 }
 
+/// The clearly changed pixels in a region.
+fn mark(before: &Gray, after: &Gray, region: &Rect) -> Rect {
+    pixels_in(after, region)
+        .filter(|(x, y)| {
+            let at = y * after.width + x;
+            before.pixels[at].abs_diff(after.pixels[at]) > 40
+        })
+        .map(|(x, y)| Rect::new(x as f32, y as f32, x as f32 + 1.0, y as f32 + 1.0))
+        .reduce(|all, pixel| all.union(&pixel))
+        .unwrap_or(*region)
+}
+
 /// An arrow points with its top left corner.
 fn tip(before: &Gray, after: &Gray, region: &Rect) -> Point {
-    let (mut left, mut top) = (region.right, region.bottom);
-    for (x, y) in pixels_in(after, region) {
-        let at = y * after.width + x;
-        if before.pixels[at].abs_diff(after.pixels[at]) > 40 {
-            (left, top) = (left.min(x as f32), top.min(y as f32));
-        }
-    }
-    (left.min(region.right - 1.0) + 1.0, top.min(region.bottom - 1.0) + 1.0)
+    let mark = mark(before, after, region);
+    (mark.left + 1.0, mark.top + 1.0)
 }
 
 #[cfg(test)]
@@ -444,6 +459,14 @@ mod tests {
         ]);
         assert_eq!(changes.states.len(), 1);
         assert_eq!(changes.rests.len(), 2);
+    }
+
+    #[test]
+    fn typing_while_a_mark_appears_elsewhere_is_not_the_pointer() {
+        let word = Screen::blank().with_box(100, 100, 12, 5);
+        let retyped = Screen::blank().with_box(100, 100, 6, 5).with_box(30, 4, 2, 2);
+        let changes = watch([(word.base, 8), (retyped.base, 12)]);
+        assert!(changes.rests.is_empty());
     }
 
     #[test]

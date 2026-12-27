@@ -1,5 +1,6 @@
 {
   "name": "handoff-phone",
+  "device": "phone",
   "started_at": "2026-12-27T11:07:00Z",
   "duration": 110,
   "viewport": [390, 844],

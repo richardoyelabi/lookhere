@@ -15,7 +15,12 @@ static SECRETS: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
         (r"\bAIza[\w-]{20,}", "API key"),
         (r"(?i)\bbearer\s+([\w.~+/=-]{12,})", "token"),
         (
-            r#"(?i)(?:api[ _-]?key|secret|token|password|passwd|pwd)["']?\s*[:=]\s*["']?([^\s"',;]{6,})"#,
+            r#"(?i)(?:password|passwd|pwd)["']?\s*[:=]\s*["']?([^\s"',;]{6,})"#,
+            "password",
+        ),
+        (
+            // A digit tells a key from a word, as in "API key: missing".
+            r#"(?i)(?:api[ _-]?key|secret|token)["']?\s*[:=]\s*["']?([^\s"',;\d]*\d[^\s"',;]{5,}|[^\s"',;\d]{5,}\d[^\s"',;]*)"#,
             "secret",
         ),
     ]
@@ -105,7 +110,8 @@ mod tests {
             (["AKIA", "IOSFODNN7EXAMPLE"].concat(), "[API key hidden]"),
             (["eyJhbGciOiJI", ".eyJzdWIiOiIx", ".abc"].concat(), "[token hidden]"),
             ("Authorization: Bearer abcdef0123456789".into(), "Authorization: Bearer [token hidden]"),
-            ("password = hunter2222".into(), "password = [secret hidden]"),
+            ("password = hunter2222".into(), "password = [password hidden]"),
+            ("client_secret=abcdefgh12".into(), "client_secret=[secret hidden]"),
             ("Card 4242 4242 4242 4242 ok".into(), "Card [card number hidden] ok"),
             ("4242 4242 4242 4243".into(), "[card number hidden]"),
             ("4012888888881881".into(), "[card number hidden]"),
@@ -122,6 +128,7 @@ mod tests {
             "Call +44 20 7946 0958 on 27 Nov 2026",
             "Reset your password: use the link",
             "Tracking 1234567890123",
+            "API key: missing, token: expired",
             "task-force and sk-ating",
         ] {
             assert_eq!(text(ordinary), ordinary);
