@@ -22,12 +22,40 @@ ditto -x -k "$1" /Applications
 codesign --verify --deep --strict /Applications/Lookhere.app
 swiftc -O -o "$results/act" "$here/act.swift"
 
+# TEMPORARY: when do pictures stop?
+cat > /tmp/flip.swift <<'S'
+import AppKit
+let app = NSApplication.shared
+app.setActivationPolicy(.regular)
+let w = NSWindow(contentRect: NSScreen.main!.frame, styleMask: .borderless, backing: .buffered, defer: false)
+w.orderFrontRegardless()
+for i in 0..<14 {
+  w.backgroundColor = i % 2 == 0 ? .white : .gray
+  RunLoop.main.run(until: Date(timeIntervalSinceNow: 2))
+}
+S
+swiftc -o /tmp/flip /tmp/flip.swift
+bin=/Applications/Lookhere.app/Contents/MacOS/lookhere-desktop
+for trial in quiet talk nomic; do
+  log=$results/trial-$trial.log
+  [ $trial = nomic ] && export LOOKHERE_NOMIC=1
+  "$bin" --hidden >"$log" 2>&1 & pid=$!
+  sleep 8; /tmp/flip & flip=$!
+  sleep 1; "$bin" toggle
+  [ $trial = talk ] && { sleep 3; afplay "$results/talk.aiff"; }
+  wait $flip; "$bin" toggle; sleep 2; kill $pid; sleep 1
+  echo "TRIAL $trial"; cat "$log"
+done
+unset LOOKHERE_NOMIC
+rm -rf "$HOME/Documents/Lookhere"
+
 # The app has to manage with its own ffmpeg.
 PATH=/usr/bin:/bin /Applications/Lookhere.app/Contents/MacOS/lookhere-desktop \
   >"$results/app.log" 2>&1 &
 app=$!
 trap 'kill $app 2>/dev/null || true; cat "$results/app.log"' EXIT
-sleep 8
+for _ in $(seq 60); do grep -q "Listening for" "$results/app.log" && break; sleep 1; done
+sleep 3
 screencapture -x "$results/1-start.png"
 (sleep 5 && afplay "$results/talk.aiff") &
 "$results/act" "$results/3-last-page.png" &

@@ -129,7 +129,12 @@ fn run(recorder: &Recorder, stopped: &mpsc::Receiver<()>) -> Result<()> {
     .context("macOS did not share the screen")?;
 
     // Recording goes on without a microphone. The review says that no speech was heard.
-    let microphone = microphone::listen(recorder.clone());
+    // TEMPORARY
+    let microphone = if std::env::var_os("LOOKHERE_NOMIC").is_some() {
+        Err(anyhow::anyhow!("none wanted"))
+    } else {
+        microphone::listen(recorder.clone())
+    };
     if let Err(error) = &microphone {
         eprintln!("No microphone: {error:#}");
     }

@@ -120,6 +120,7 @@ impl App {
         let handle = self.handle.clone();
         spawn(async move {
             let on_keys = |keys| {
+                eprintln!("Listening for {keys:?}");
                 let app = handle.state::<App>();
                 app.lock().keys = keys;
                 app.changed();

@@ -33,7 +33,11 @@ $app = "$env:LOCALAPPDATA/Lookhere/lookhere-desktop.exe"
 # The app has to manage with its own ffmpeg.
 $env:PATH = "$env:SystemRoot/System32;$env:SystemRoot"
 $running = Start-Process $app -PassThru -RedirectStandardError "$Results/app.log"
-Wait 8
+foreach ($second in 1..60) {
+  if (Select-String -Quiet "Listening for" "$Results/app.log") { break }
+  Wait 1
+}
+Wait 3
 Picture "1-start"
 
 $page = New-Object Windows.Forms.Form -Property @{
