@@ -24,7 +24,9 @@ use objc2_core_video::{
     CVPixelBufferGetWidth, CVPixelBufferLockBaseAddress, CVPixelBufferLockFlags,
     CVPixelBufferUnlockBaseAddress, kCVPixelFormatType_32BGRA,
 };
-use objc2_foundation::{NSArray, NSError, NSObjectProtocol};
+use objc2_foundation::{
+    NSActivityOptions, NSArray, NSError, NSObjectProtocol, NSProcessInfo, NSString,
+};
 use objc2_screen_capture_kit::{
     SCContentFilter, SCShareableContent, SCStream, SCStreamConfiguration, SCStreamDelegate,
     SCStreamErrorCode, SCStreamOutput, SCStreamOutputType,
@@ -114,6 +116,7 @@ impl Streams {
 }
 
 fn run(recorder: &Recorder, stopped: &mpsc::Receiver<()>) -> Result<()> {
+    let _awake = Awake::start();
     let pointer = pointer();
     let display = Display::under(pointer)?;
     let problem: Problem = Arc::default();
@@ -152,6 +155,26 @@ fn run(recorder: &Recorder, stopped: &mpsc::Receiver<()>) -> Result<()> {
         eprintln!("{error:#}");
     }
     Ok(())
+}
+
+/// macOS slows down apps with no window in sight, and then holds back pictures of the screen.
+struct Awake(Retained<ProtocolObject<dyn NSObjectProtocol>>);
+
+impl Awake {
+    fn start() -> Self {
+        let options = NSActivityOptions::UserInitiated
+            | NSActivityOptions::LatencyCritical
+            | NSActivityOptions::IdleDisplaySleepDisabled;
+        let reason = NSString::from_str("Recording the screen");
+        Self(NSProcessInfo::processInfo().beginActivityWithOptions_reason(options, &reason))
+    }
+}
+
+impl Drop for Awake {
+    fn drop(&mut self) {
+        // SAFETY: this is what `start` was given, and it ends once.
+        unsafe { NSProcessInfo::processInfo().endActivity(&self.0) };
+    }
 }
 
 /// In points, from the top left of the main screen.
