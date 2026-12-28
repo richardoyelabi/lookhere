@@ -10,7 +10,7 @@ let pages = [
 func wait(_ seconds: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds)) }
 
 func point(_ x: Int) {
-  let at = CGPoint(x: x, y: 280)
+  let at = CGPoint(x: x, y: 296)
   CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: at, mouseButton: .left)!
     .post(tap: .cghidEventTap)
   wait(0.05)
