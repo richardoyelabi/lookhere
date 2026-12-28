@@ -36,17 +36,16 @@ for i in 0..<14 {
 S
 swiftc -o /tmp/flip /tmp/flip.swift
 bin=/Applications/Lookhere.app/Contents/MacOS/lookhere-desktop
-for trial in quiet talk nomic; do
+for trial in base pool fast nocursor; do
   log=$results/trial-$trial.log
-  [ $trial = nomic ] && export LOOKHERE_NOMIC=1
+  export LOOKHERE_TRY=$trial
   "$bin" --hidden >"$log" 2>&1 & pid=$!
   sleep 8; /tmp/flip & flip=$!
   sleep 1; "$bin" toggle
-  [ $trial = talk ] && { sleep 3; afplay "$results/talk.aiff"; }
   wait $flip; "$bin" toggle; sleep 2; kill $pid; sleep 1
   echo "TRIAL $trial"; cat "$log"
 done
-unset LOOKHERE_NOMIC
+unset LOOKHERE_TRY
 rm -rf "$HOME/Documents/Lookhere"
 
 # The app has to manage with its own ffmpeg.

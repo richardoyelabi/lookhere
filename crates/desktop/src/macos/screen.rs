@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 use block2::RcBlock;
-use dispatch2::DispatchQueue;
+use dispatch2::{DispatchAutoReleaseFrequency, DispatchQueue, DispatchQueueAttr};
 use objc2::rc::Retained;
 use objc2::runtime::{Bool, NSObject, ProtocolObject};
 use objc2::{AnyThread, DefinedClass, define_class, msg_send};
@@ -264,15 +264,21 @@ impl Display {
             config.setWidth(self.size.0);
             config.setHeight(self.size.1);
             config.setPixelFormat(kCVPixelFormatType_32BGRA);
-            config.setMinimumFrameInterval(CMTime::new(1, MOST_PICTURES));
-            config.setShowsCursor(true);
+            let tried = |name: &str| std::env::var("LOOKHERE_TRY").is_ok_and(|tried| tried == name);
+            let rate = if tried("fast") { 60 } else { MOST_PICTURES };
+            config.setMinimumFrameInterval(CMTime::new(1, rate));
+            config.setShowsCursor(!tried("nocursor"));
             let stream = SCStream::initWithFilter_configuration_delegate(
                 SCStream::alloc(),
                 &self.filter,
                 &config,
                 Some(ProtocolObject::from_ref(&**output)),
             );
-            let queue = DispatchQueue::new("lookhere.screen", None);
+            let often = DispatchQueueAttr::with_autorelease_frequency(
+                DispatchQueueAttr::SERIAL,
+                DispatchAutoReleaseFrequency::WORK_ITEM,
+            );
+            let queue = DispatchQueue::new("lookhere.screen", tried("pool").then_some(&*often));
             stream
                 .addStreamOutput_type_sampleHandlerQueue_error(
                     ProtocolObject::from_ref(&**output),
