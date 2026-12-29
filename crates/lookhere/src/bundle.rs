@@ -144,7 +144,7 @@ impl Thread {
                 count(moments, "moment")
             ),
         };
-        out += "**How to read this.** Quotes are speech-to-text and may mishear names. Each line under a quote is a moment: ID, time, what the screen showed. Screen text was read from pixels and may have small errors.";
+        out += "**How to read this.** Quotes are speech-to-text, which can mishear names or write a word that only sounds right, such as \"right\" for \"write\". If a word does not fit, take what was meant from the sentence and the screen. Each line under a quote is a moment: ID, time, what the screen showed. Screen text was read from pixels and may have small errors.";
         if looks > 0 {
             out += " Open the `look` images.";
         }
@@ -473,6 +473,12 @@ mod tests {
         assert!(index.contains("\n## laptop, 0:50-1:30\n\n> And this fails.\n"));
         assert!(index.contains("\n## Pixel 9, 0:00-0:50 (17 minutes later)\n"));
         assert!(index.contains("6 smaller screen changes were left out."));
+    }
+
+    #[test]
+    fn readers_are_told_that_a_word_may_only_sound_right() {
+        let (index, _) = two().index();
+        assert!(index.contains("such as \"right\" for \"write\". If a word does not fit"));
     }
 
     #[test]
