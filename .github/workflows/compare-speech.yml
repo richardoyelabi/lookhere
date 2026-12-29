@@ -1,0 +1,54 @@
+name: Compare speech models (temporary)
+on:
+  push:
+    branches: [claude/project-thread-uf47jh]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install numpy pyarrow soundfile soxr huggingface_hub
+      - run: python benchmark/compare_speech.py prepare
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked -p lookhere --example hear
+      - run: mkdir -p /tmp/share && cp -r /tmp/clips target/release/examples/hear /tmp/share
+      - uses: actions/upload-artifact@v4
+        with:
+          name: share
+          path: /tmp/share
+  compare:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [base-q5_1, small-q5_1, small-q8_0, medium-q5_0, large-v3-turbo-q5_0, large-v3-turbo-q8_0]
+        setting: [now, flash, beam, beam+context]
+        include:
+          - model: parakeet
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v4
+        with:
+          name: share
+          path: /tmp/share
+      - run: lscpu | grep -i "model name\|^CPU(s)\|thread"
+      - run: mv /tmp/share/clips /tmp/clips; mkdir -p target/release/examples; mv /tmp/share/hear target/release/examples/; chmod +x target/release/examples/hear
+      - run: pip install jiwer pronouncing whisper-normalizer setuptools
+      - if: matrix.model == 'parakeet'
+        run: pip install "onnx-asr[cpu,hub]" && python benchmark/compare_speech.py parakeet
+      - if: matrix.model != 'parakeet'
+        run: |
+          curl -fsSL --retry 3 -o "/tmp/ggml-${{ matrix.model }}.bin" "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-${{ matrix.model }}.bin"
+          ls -l /tmp/*.bin; sha256sum /tmp/*.bin
+          python benchmark/compare_speech.py whisper "/tmp/ggml-${{ matrix.model }}.bin" "${{ matrix.setting }}"
