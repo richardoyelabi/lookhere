@@ -87,9 +87,10 @@ pub fn choose(
     let length = duration_ms.max(SHORTEST_MS);
     let share = |budget: u64| budget * length / BUDGET_MS;
     let speech: u64 = narration.iter().map(|said| u64::from(tokens::text(&said.text)) + 1).sum();
-    let text = share(INDEX).saturating_sub(HEADER);
+    // The header costs the same however short the recording is.
+    let text = share(INDEX - HEADER);
     let mut for_lines = text.saturating_sub(speech).max((share(INDEX) as f64 * LINES_SHARE) as u64);
-    let mut for_images = share(EVERYTHING).saturating_sub(HEADER + speech);
+    let mut for_images = share(EVERYTHING - HEADER).saturating_sub(speech);
 
     let order = by_score(&candidates);
     let mut listed = vec![false; candidates.len()];
@@ -185,6 +186,16 @@ mod tests {
         assert!(choice.moments.iter().any(|m| m.candidate.at_ms == 150_000 && m.look.is_some()));
         assert_eq!(choice.moments.len() + choice.left_out, 500);
         assert!(choice.moments.is_sorted_by_key(|m| m.candidate.at_ms));
+    }
+
+    #[test]
+    fn a_short_recording_has_room_for_several_moments() {
+        let line = "\"Orders\" became \"Checkout\"; \"Order 4471 is waiting for payment\" became \"Postcode is not valid\"";
+        let candidates =
+            (0..5).map(|i| Candidate { line: line.into(), ..candidate(i * 3000, 2.0) });
+        let said = Said { from_ms: 0, to_ms: 15_000, text: "word ".repeat(30) };
+        let choice = choose(candidates.collect(), &[said], 20_000, 2.0, SCREEN);
+        assert_eq!((choice.moments.len(), choice.left_out), (5, 0));
     }
 
     #[test]

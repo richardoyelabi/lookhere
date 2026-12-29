@@ -14,5 +14,5 @@ Name=Start or stop recording
 Exec=lookhere-desktop toggle
 
 [Desktop Action send]
-Name=Stop and send to Claude Code
+Name=Stop and send to your agent
 Exec=lookhere-desktop send

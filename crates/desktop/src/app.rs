@@ -8,18 +8,19 @@ use anyhow::{Context, Result};
 use jiff::tz::TimeZone;
 use lookhere::bundle::{Thread, free_folder};
 use lookhere::maker::Maker;
+use lookhere::models;
 use lookhere::take::Take;
-use lookhere::{models, video};
 use serde::Serialize;
 use tauri::async_runtime::spawn;
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::linux::portal::{self, Keys, Pressed, Share};
-use crate::linux::streams::Streams;
+use crate::handoff::Agent;
+use crate::keys::{Keys, Pressed};
+use crate::platform::{self, Share, Streams};
 use crate::recorder::{Recorder, Recording, Writer};
 use crate::review::Open;
 use crate::settings::{self, Settings};
-use crate::{drive, handoff, library, window};
+use crate::{drive, library, window};
 
 /// Long enough for a desktop to fade our window out of the picture.
 const WINDOW_GONE: Duration = Duration::from_millis(400);
@@ -98,6 +99,7 @@ impl App {
     }
 
     fn enter(&self, stage: Stage) {
+        eprintln!("{} {stage:?}", jiff::Timestamp::now());
         self.lock().stage = stage;
         self.changed();
     }
@@ -105,7 +107,7 @@ impl App {
     /// Tell the window and the tray to look again.
     pub fn changed(&self) {
         let _ = self.handle.emit("changed", ());
-        window::update_tray(&self.handle, &self.stage());
+        window::update_tray(&self.handle, &self.stage(), self.agent());
     }
 
     fn fail(&self, problem: &anyhow::Error) {
@@ -119,6 +121,7 @@ impl App {
         let handle = self.handle.clone();
         spawn(async move {
             let on_keys = |keys| {
+                eprintln!("Listening for {keys:?}");
                 let app = handle.state::<App>();
                 app.lock().keys = keys;
                 app.changed();
@@ -130,7 +133,7 @@ impl App {
                     Pressed::Highlight(held) => app.highlight(held),
                 }
             };
-            if let Err(error) = portal::shortcuts(on_keys, on_press).await {
+            if let Err(error) = platform::shortcuts(&handle, on_keys, on_press).await {
                 eprintln!("No shortcuts: {error:#}");
             }
         });
@@ -175,10 +178,12 @@ impl App {
         }
     }
 
+    /// Without a chosen agent this is a plain stop, so the review opens.
     pub fn stop_and_send(&self) {
+        let send = self.agent().is_some();
         let mut state = self.lock();
         if state.stage == Stage::Recording {
-            state.send = true;
+            state.send = send;
             if let Some(recorder) = &state.recorder {
                 recorder.stop();
             }
@@ -194,11 +199,11 @@ impl App {
         // Each one works once, so keep the new one.
         self.change_settings(|settings| settings.screen = share.token.clone())?;
         // The window is the only sign of recording on desktops that show none of their own.
-        if portal::shows_recording().await && window::hide(&self.handle) {
+        if platform::shows_recording().await && window::hide(&self.handle) {
             tokio::time::sleep(WINDOW_GONE).await;
         }
         let (recorder, writer) = Recorder::start()?;
-        let streams = Streams::start(share.remote().await?, share.node, recorder.clone())?;
+        let streams = share.record(recorder.clone()).await?;
         self.lock().recorder = Some(recorder.clone());
         self.enter(Stage::Recording);
 
@@ -258,7 +263,7 @@ impl App {
                     state.send
                 };
                 self.enter(Stage::Review);
-                let sent = if send { self.send_to_claude() } else { Ok(()) };
+                let sent = if send { self.send() } else { Ok(()) };
                 if let Err(error) = &sent {
                     eprintln!("{error:#}");
                 }
@@ -332,9 +337,15 @@ impl App {
         Ok(())
     }
 
-    pub fn send_to_claude(&self) -> Result<()> {
-        let project = self.settings().claude_folder;
-        self.with_open(|open| handoff::send_to_claude(&open.folder, project.as_ref()))??;
+    /// The agent chosen in the settings, if it is still on this computer.
+    pub fn agent(&self) -> Option<Agent> {
+        self.settings().agent.filter(|agent| agent.is_here())
+    }
+
+    pub fn send(&self) -> Result<()> {
+        let agent = self.agent().context("Choose an agent under Settings first.")?;
+        let folder = self.settings().agent_folder;
+        self.with_open(|open| agent.send(&open.folder, folder.as_ref()))??;
         self.hand_over();
         Ok(())
     }
@@ -342,7 +353,7 @@ impl App {
 
 fn finish(streams: Streams, recorder: Recorder, writer: Writer) -> Result<Recording> {
     let captured = streams.stop();
-    let recording = recorder.finish(writer);
+    let recording = recorder.finish(writer, platform::device_name());
     // What was captured before a problem is still worth keeping.
     if recording.is_err() {
         captured?;
@@ -351,11 +362,8 @@ fn finish(streams: Streams, recorder: Recorder, writer: Writer) -> Result<Record
 }
 
 fn make_take(recording: &Recording, with_speech: bool, say: &dyn Fn(&str)) -> Result<Take> {
-    let mut video = video::open(&recording.path())?;
-    video.device = crate::device_name();
-    video.started_at = recording.started_at;
     let sound: &[f32] = if with_speech { &recording.sound } else { &[] };
-    Maker::new(say).recorded(&video, sound, &recording.highlights)
+    Maker::new(say).recorded(&recording.video, sound, &recording.highlights)
 }
 
 /// Fetch the models before they are needed, so the first recording is not kept waiting.
