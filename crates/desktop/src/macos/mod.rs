@@ -6,16 +6,20 @@ use std::path::PathBuf;
 use std::process::Command;
 
 use anyhow::Result;
+use objc2_app_kit::NSWorkspace;
+use objc2_foundation::{NSString, NSURL};
 use trash::macos::{DeleteMethod, TrashContextExtMacos};
 
 pub use screen::{Share, Streams};
 
 pub use crate::native::*;
 
-/// Whether `claude-cli:` links open Claude Code.
-pub fn has_claude_code() -> bool {
-    let handler = "Applications/Claude Code URL Handler.app";
-    dirs::home_dir().is_some_and(|home| home.join(handler).exists())
+/// Whether an app here opens links that start with `scheme`.
+pub fn opens(scheme: &str) -> bool {
+    let link = NSURL::URLWithString(&NSString::from_str(&format!("{scheme}://open")));
+    link.is_some_and(|link| {
+        NSWorkspace::sharedWorkspace().URLForApplicationToOpenURL(&link).is_some()
+    })
 }
 
 /// What this computer is called in a bundle.

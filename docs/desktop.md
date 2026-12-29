@@ -24,10 +24,14 @@ It needs a processor from about 2013 or later. To build it yourself, see [below]
 5. Look over the result. Delete any sentence or moment you don't want to share, and rename it if you like.
 6. Hand it over:
    - **Copy prompt** gives you a line to paste to any agent on this computer.
-   - **Send to Claude Code** opens it with that line typed in. You press Enter. The button appears once you have used Claude Code on this computer. Choose which folder it starts in under Settings.
    - **Save zip for a chat** makes one file to attach to a chat assistant.
 
-**Stop and send to Claude Code** does steps 4 and 6 at once. It is in the tray menu, and in the menu you get by right-clicking the app's icon.
+### Send to one agent
+
+If you always use the same agent, choose it under **Settings, Send recordings to**. The list shows the ones on this computer that Lookhere can open: Claude Code, Codex and Grok Build (formerly Cursor). You then also get:
+
+- **Send to** your agent, beside **Copy prompt**. It opens with the line typed in, and you send it yourself. Claude Code and Codex can start in a project you choose.
+- **Stop and send** to your agent, in the tray menu and while recording. It does steps 4 and 6 at once, so you don't look the result over first.
 
 Bundles are kept in `Lookhere` in your Documents folder. The first recording waits for two models to download, about 84 MB together. After that everything works offline.
 
@@ -49,7 +53,7 @@ The screen you chose, your default microphone and where the pointer is. It does 
 | Hyprland | Yes | The tray button, or Lookhere's window if there is no tray |
 | GNOME before 48, Sway and others | Set your own, below | As above |
 
-Where apps cannot have shortcuts, add one in your desktop's keyboard settings that runs `lookhere-desktop toggle`. `lookhere-desktop send` stops and opens Claude Code. Highlighting is not available there.
+Where apps cannot have shortcuts, add one in your desktop's keyboard settings that runs `lookhere-desktop toggle`. `lookhere-desktop send` stops and opens the agent you chose under Settings. Highlighting is not available there.
 
 It was tested in a virtual GNOME 50 desktop, with simulated keys and pointer and a tone as the microphone. **Not tried yet:** a real computer, KDE, Hyprland and Sway, several monitors, scaled screens, and recordings longer than a few minutes.
 

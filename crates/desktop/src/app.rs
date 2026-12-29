@@ -14,12 +14,13 @@ use serde::Serialize;
 use tauri::async_runtime::spawn;
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::handoff::Agent;
 use crate::keys::{Keys, Pressed};
 use crate::platform::{self, Share, Streams};
 use crate::recorder::{Recorder, Recording, Writer};
 use crate::review::Open;
 use crate::settings::{self, Settings};
-use crate::{drive, handoff, library, window};
+use crate::{drive, library, window};
 
 /// Long enough for a desktop to fade our window out of the picture.
 const WINDOW_GONE: Duration = Duration::from_millis(400);
@@ -106,7 +107,7 @@ impl App {
     /// Tell the window and the tray to look again.
     pub fn changed(&self) {
         let _ = self.handle.emit("changed", ());
-        window::update_tray(&self.handle, &self.stage());
+        window::update_tray(&self.handle, &self.stage(), self.agent());
     }
 
     fn fail(&self, problem: &anyhow::Error) {
@@ -177,10 +178,12 @@ impl App {
         }
     }
 
+    /// Without a chosen agent this is a plain stop, so the review opens.
     pub fn stop_and_send(&self) {
+        let send = self.agent().is_some();
         let mut state = self.lock();
         if state.stage == Stage::Recording {
-            state.send = true;
+            state.send = send;
             if let Some(recorder) = &state.recorder {
                 recorder.stop();
             }
@@ -260,7 +263,7 @@ impl App {
                     state.send
                 };
                 self.enter(Stage::Review);
-                let sent = if send { self.send_to_claude() } else { Ok(()) };
+                let sent = if send { self.send() } else { Ok(()) };
                 if let Err(error) = &sent {
                     eprintln!("{error:#}");
                 }
@@ -334,9 +337,15 @@ impl App {
         Ok(())
     }
 
-    pub fn send_to_claude(&self) -> Result<()> {
-        let project = self.settings().claude_folder;
-        self.with_open(|open| handoff::send_to_claude(&open.folder, project.as_ref()))??;
+    /// The agent chosen in the settings, if it is still on this computer.
+    pub fn agent(&self) -> Option<Agent> {
+        self.settings().agent.filter(|agent| agent.is_here())
+    }
+
+    pub fn send(&self) -> Result<()> {
+        let agent = self.agent().context("Choose an agent under Settings first.")?;
+        let folder = self.settings().agent_folder;
+        self.with_open(|open| agent.send(&open.folder, folder.as_ref()))??;
         self.hand_over();
         Ok(())
     }

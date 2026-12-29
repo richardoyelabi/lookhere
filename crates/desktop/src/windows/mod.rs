@@ -5,20 +5,29 @@ mod screen;
 use std::path::PathBuf;
 
 use anyhow::Result;
-use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
-use windows::core::w;
+use windows::Win32::UI::Shell::{ASSOCF_IS_PROTOCOL, ASSOCSTR_FRIENDLYAPPNAME, AssocQueryStringW};
+use windows::core::HSTRING;
 
 pub use screen::{Share, Streams};
 
 pub use crate::native::*;
 
-/// Whether `claude-cli:` links open Claude Code.
-pub fn has_claude_code() -> bool {
-    let command = w!(r"Software\Classes\claude-cli\shell\open\command");
-    // SAFETY: the texts are constants, and nothing is written back.
-    unsafe {
-        RegGetValueW(HKEY_CURRENT_USER, command, None, RRF_RT_REG_SZ, None, None, None).is_ok()
-    }
+/// Whether an app here opens links that start with `scheme`. Asking for its name also finds apps
+/// from the Store, which the registry's usual place for links leaves out.
+pub fn opens(scheme: &str) -> bool {
+    let mut length = 0;
+    // SAFETY: only the length of the name is written, to a number that outlives the call.
+    let answer = unsafe {
+        AssocQueryStringW(
+            ASSOCF_IS_PROTOCOL,
+            ASSOCSTR_FRIENDLYAPPNAME,
+            &HSTRING::from(scheme),
+            None,
+            None,
+            &raw mut length,
+        )
+    };
+    answer.is_ok() && length > 1
 }
 
 /// What this computer is called in a bundle.

@@ -6,12 +6,13 @@ use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent, Wry};
 
 use crate::app::{App, Stage};
-use crate::platform;
+use crate::handoff::Agent;
 
 const WINDOW: &str = "main";
 const TRAY: &str = "tray";
 
 struct TrayItems {
+    menu: Menu<Wry>,
     record: MenuItem<Wry>,
     send: MenuItem<Wry>,
 }
@@ -58,15 +59,12 @@ pub fn hide(handle: &AppHandle) -> bool {
 
 pub fn create_tray(handle: &AppHandle) -> tauri::Result<()> {
     let item = |id: &str, text: &str| MenuItem::with_id(handle, id, text, true, None::<&str>);
-    let items = TrayItems {
-        record: item("record", "Record")?,
-        send: item("send", "Stop and send to Claude Code")?,
-    };
+    let record = item("record", "Record")?;
     let menu = Menu::with_items(
         handle,
-        &[&items.record, &items.send, &item("open", "Open Lookhere")?, &item("quit", "Quit")?],
+        &[&record, &item("open", "Open Lookhere")?, &item("quit", "Quit")?],
     )?;
-    handle.manage(items);
+    handle.manage(TrayItems { menu: menu.clone(), record, send: item("send", "Stop and send")? });
     TrayIconBuilder::with_id(TRAY)
         .menu(&menu)
         .tooltip("Lookhere")
@@ -81,11 +79,12 @@ pub fn create_tray(handle: &AppHandle) -> tauri::Result<()> {
             }
         })
         .build(handle)?;
-    update_tray(handle, &Stage::Idle);
+    let app = handle.state::<App>();
+    update_tray(handle, &app.stage(), app.agent());
     Ok(())
 }
 
-pub fn update_tray(handle: &AppHandle, stage: &Stage) {
+pub fn update_tray(handle: &AppHandle, stage: &Stage, agent: Option<Agent>) {
     let (Some(tray), Some(items)) = (handle.tray_by_id(TRAY), handle.try_state::<TrayItems>())
     else {
         return;
@@ -99,5 +98,15 @@ pub fn update_tray(handle: &AppHandle, stage: &Stage) {
     let _ = tray.set_icon(Image::from_bytes(picture).ok());
     let _ = items.record.set_text(if recording { "Stop" } else { "Record" });
     let _ = items.record.set_enabled(!matches!(stage, Stage::Asking | Stage::Making { .. }));
-    let _ = items.send.set_enabled(recording && platform::has_claude_code());
+    // There is only something to send to once an agent is chosen.
+    let listed = items.menu.get("send").is_some();
+    if let Some(agent) = agent {
+        let _ = items.send.set_text(format!("Stop and send to {}", agent.name()));
+        let _ = items.send.set_enabled(recording);
+        if !listed {
+            let _ = items.menu.insert(&items.send, 1);
+        }
+    } else if listed {
+        let _ = items.menu.remove(&items.send);
+    }
 }

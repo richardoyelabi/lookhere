@@ -39,7 +39,7 @@ Usage: lookhere-desktop [toggle | send | --hidden]
   (nothing)  Open Lookhere, or stop if it is recording
   toggle     Start or stop recording. Set a key for this in your desktop's
              settings if it does not support app shortcuts
-  send       Stop recording and open Claude Code with it
+  send       Stop recording and open the agent chosen under Settings with it
   --hidden   Start without a window, ready for the shortcut";
 
 /// Act on how Lookhere was opened, whether or not it was already running.
@@ -111,8 +111,9 @@ fn main() {
             commands::copy_prompt,
             commands::open_folder,
             commands::save_zip,
-            commands::send_to_claude,
-            commands::choose_claude_folder,
+            commands::send,
+            commands::choose_agent,
+            commands::choose_agent_folder,
             commands::forget_screen,
             commands::start_at_login,
             commands::quit,

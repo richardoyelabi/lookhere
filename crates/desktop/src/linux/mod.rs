@@ -31,10 +31,9 @@ pub async fn shortcuts(
     portal::shortcuts(on_keys, on_press).await
 }
 
-/// Whether `claude-cli:` links open Claude Code.
-pub fn has_claude_code() -> bool {
-    let entry = "applications/claude-code-url-handler.desktop";
-    dirs::data_dir().is_some_and(|data| data.join(entry).exists())
+/// Whether an app here opens links that start with `scheme`.
+pub fn opens(scheme: &str) -> bool {
+    gtk::gio::AppInfo::default_for_uri_scheme(scheme).is_some()
 }
 
 /// What this computer is called in a bundle.

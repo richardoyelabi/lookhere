@@ -7,6 +7,7 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::app::{App, Stage};
 use crate::drive::DriveView;
+use crate::handoff::Agent;
 use crate::keys::Keys;
 use crate::review::{Part, Review};
 use crate::{handoff, library, platform};
@@ -19,6 +20,19 @@ fn plain(error: anyhow::Error) -> String {
 }
 
 #[derive(Serialize)]
+struct AgentView {
+    id: Agent,
+    name: &'static str,
+    takes_folder: bool,
+}
+
+impl From<Agent> for AgentView {
+    fn from(agent: Agent) -> Self {
+        Self { id: agent, name: agent.name(), takes_folder: agent.takes_folder() }
+    }
+}
+
+#[derive(Serialize)]
 pub struct View {
     system: &'static str,
     stage: Stage,
@@ -26,8 +40,10 @@ pub struct View {
     keys: Keys,
     knows_screen: bool,
     starts_at_login: bool,
-    claude: bool,
-    claude_folder: Option<PathBuf>,
+    /// Agents on this computer that Lookhere can open.
+    agents: Vec<AgentView>,
+    agent: Option<AgentView>,
+    agent_folder: Option<PathBuf>,
     recent: Vec<library::Entry>,
     drive: Option<DriveView>,
 }
@@ -45,8 +61,9 @@ pub fn view(app: State<'_, App>) -> View {
         keys: app.keys(),
         knows_screen: app.settings().screen.is_some(),
         starts_at_login: platform::starts_at_login(),
-        claude: platform::has_claude_code(),
-        claude_folder: app.settings().claude_folder,
+        agents: Agent::found().into_iter().map(AgentView::from).collect(),
+        agent: app.agent().map(AgentView::from),
+        agent_folder: app.settings().agent_folder,
         drive: app.drive_view(),
     }
 }
@@ -137,15 +154,24 @@ pub fn save_zip(app: State<'_, App>) -> Answer<PathBuf> {
 }
 
 #[tauri::command]
-pub fn send_to_claude(app: State<'_, App>) -> Answer<()> {
-    app.send_to_claude().map_err(plain)
+pub fn send(app: State<'_, App>) -> Answer<()> {
+    app.send().map_err(plain)
 }
 
 #[tauri::command]
-pub async fn choose_claude_folder(app: State<'_, App>) -> Answer<()> {
-    let chosen = platform::choose_folder("Where should Claude Code start?").await.map_err(plain)?;
+pub fn choose_agent(app: State<'_, App>, agent: Option<Agent>) -> Answer<()> {
+    app.change_settings(|settings| settings.agent = agent).map_err(plain)?;
+    app.changed();
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn choose_agent_folder(app: State<'_, App>) -> Answer<()> {
+    let chosen = platform::choose_folder("Which project should your agent start in?")
+        .await
+        .map_err(plain)?;
     if let Some(folder) = chosen {
-        app.change_settings(|settings| settings.claude_folder = Some(folder)).map_err(plain)?;
+        app.change_settings(|settings| settings.agent_folder = Some(folder)).map_err(plain)?;
         app.changed();
     }
     Ok(())

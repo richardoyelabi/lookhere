@@ -91,7 +91,7 @@ function home(view) {
     { className: "settings" },
     make("label", {}, login, " Start when I log in, so the shortcut always works"),
   );
-  if (view.claude) settings.append(claudeFolder(view));
+  if (view.agents.length > 0) settings.append(agentChoice(view));
   if (view.knows_screen) {
     settings.append(
       button("Choose another screen", () => ask("forget_screen", {}, "Your desktop will ask which screen next time.")),
@@ -149,14 +149,23 @@ function drive(drive) {
   return [make("h2", { textContent: "Google Drive" }), section];
 }
 
-function claudeFolder(view) {
-  const folder = view.claude_folder ?? "your home folder";
-  return make(
-    "p",
-    { className: "row" },
-    `Claude Code starts in ${folder}`,
-    button("Change", () => ask("choose_claude_folder")),
-  );
+/** Any agent can be given the prompt. These are the ones Lookhere can also open. */
+function agentChoice(view) {
+  const choice = make("select", {
+    onchange: () => ask("choose_agent", { agent: choice.value || null }),
+  });
+  choice.append(make("option", { value: "", textContent: "Any agent, I paste the prompt myself" }));
+  for (const { id, name } of view.agents) {
+    choice.append(make("option", { value: id, textContent: name, selected: id === view.agent?.id }));
+  }
+  const row = make("div", { className: "row" }, make("label", {}, "Send recordings to ", choice));
+  if (view.agent?.takes_folder) {
+    row.append(
+      view.agent_folder ? `in ${view.agent_folder}` : "",
+      button(view.agent_folder ? "Change project" : "Choose a project", () => ask("choose_agent_folder")),
+    );
+  }
+  return row;
 }
 
 function recording(view) {
@@ -165,7 +174,7 @@ function recording(view) {
     make("p", { textContent: "Show what you mean and talk through it." }),
     button("Stop", () => ask("toggle"), "main record"),
   ];
-  if (view.claude) parts.push(button("Stop and send to Claude Code", () => ask("stop_and_send")));
+  if (view.agent) parts.push(button(`Stop and send to ${view.agent.name}`, () => ask("stop_and_send")));
   return parts;
 }
 
@@ -236,10 +245,11 @@ function review(view) {
   const actions = make(
     "div",
     { className: "row actions" },
-    button("Copy prompt", () => ask("copy_prompt", {}, "Copied. Paste it to an agent on this computer."), "main"),
+    button("Copy prompt", () => ask("copy_prompt", {}, "Copied. Paste it to any agent on this computer."), "main"),
   );
-  if (view.claude) {
-    actions.append(button("Send to Claude Code", () => ask("send_to_claude", {}, "Opening Claude Code. Press Enter there to send.")));
+  if (view.agent) {
+    const { name } = view.agent;
+    actions.append(button(`Send to ${name}`, () => ask("send", {}, `Opening ${name}. Look over the prompt there and send it.`)));
   }
   actions.append(
     button("Save zip for a chat", () => ask("save_zip", {}, "Saved. Attach it to any chat.")),

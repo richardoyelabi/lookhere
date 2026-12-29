@@ -7,14 +7,18 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 use crate::drive::Upload;
+use crate::handoff::Agent;
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
 pub struct Settings {
     /// Lets the desktop share the same screen again without asking. Useless to any other app.
     pub screen: Option<String>,
-    /// Where Claude Code starts.
-    pub claude_folder: Option<PathBuf>,
+    /// The agent to send bundles to. Without one, people copy the prompt.
+    pub agent: Option<Agent>,
+    /// The project the agent starts in.
+    #[serde(alias = "claude_folder")]
+    pub agent_folder: Option<PathBuf>,
     /// Bundles still to be saved to Google Drive.
     pub uploads: Vec<Upload>,
 }
@@ -48,6 +52,7 @@ mod tests {
         assert_eq!(Settings::load(&path), None);
         let settings = Settings {
             screen: Some("abc".into()),
+            agent: Some(Agent::Codex),
             uploads: vec![Upload { folder: "/tmp/one".into(), takes: vec!["k3f9".into()] }],
             ..Settings::default()
         };
