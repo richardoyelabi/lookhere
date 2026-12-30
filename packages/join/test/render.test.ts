@@ -38,6 +38,19 @@ describe("renderJoined", () => {
   it("says when two recordings were made at the same time", () => {
     expect(render(recording({}), { ...phone, startedAt: new Date("2026-12-30T10:00:20Z") })).toContain("Recordings 1 and 2 were made at the same time");
     expect(render(recording({}), phone)).not.toContain("at the same time");
+    const split = render(recording({}), { ...phone, startedAt: new Date("2026-12-30T10:00:55Z") });
+    expect(split).not.toContain("at the same time");
+    expect(split).toContain("right after the one before");
+  });
+
+  it("gives the time of an earlier screen on the joined clock", () => {
+    const moments = [{ tMs: 20_000, caption: "Back to an earlier screen", sameAsMs: 5000, frame: "a.jpg" }];
+    expect(render(recording({}), { ...phone, moments })).toContain("- [01:20] Back to an earlier screen, from 01:05");
+  });
+
+  it("leaves the data of a long recording to its own file", () => {
+    const moments = Array.from({ length: 70 }, (_, i) => ({ tMs: i * 100, caption: "Changed", frame: "a.jpg" }));
+    expect(render(recording({ moments }))).toContain("[moments.json](moments.json)");
   });
 
   it("does not let recorded words become headings, links or code", () => {

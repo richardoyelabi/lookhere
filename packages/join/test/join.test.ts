@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -84,6 +84,50 @@ describe.skipIf(!hasFfmpeg)("joinRecordings", () => {
     expect(problems[0]).toMatch(/phone\.mp4 could not be read, perhaps because it is still syncing/);
     expect(problems[0]).not.toContain(folder);
     expect(readFileSync(document, "utf8")).toContain("- Status: Partial");
+  });
+
+  describe("when something goes wrong", () => {
+    const digests = () => readdirSync(folder).sort().map((name) => [name, statSync(join(folder, name)).mtimeMs, readFileSync(join(folder, name)).toString("base64")]);
+
+    it("keeps the pictures when speech cannot be read, and never touches the originals", async () => {
+      add("phone.mp4");
+      const before = digests();
+      const broken: Importer = async () => {
+        throw new Error("out of memory");
+      };
+      const { recordings, document } = await joinRecordings({ inputs: [folder], output, title: "T", importer: broken });
+      expect(recordings[0].moments.length).toBeGreaterThan(1);
+      const text = readFileSync(document, "utf8");
+      expect(text).toContain("could not be turned into text (out of memory)");
+      expect(text).toContain("- Status: Partial");
+      expect(digests()).toEqual(before);
+    });
+
+    it("joins what is there of a recording that a crash cut off", async () => {
+      const whole = join(folder, "whole.mkv");
+      const made = spawnSync(FFMPEG, ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=s=640x400:r=10:d=40", "-pix_fmt", "yuv420p", whole]);
+      expect(made.status).toBe(0);
+      const bytes = readFileSync(whole);
+      rmSync(whole);
+      writeFileSync(join(folder, "2026-12-30 10-15-00.mkv"), bytes.subarray(0, bytes.length / 2));
+      const before = digests();
+      const { recordings, document } = await joinRecordings({ inputs: [folder], output, title: "T", importer: never });
+      expect(recordings[0].durationMs).toBeGreaterThan(5000);
+      expect(recordings[0].durationMs).toBeLessThan(35_000);
+      expect(readFileSync(document, "utf8")).toContain("damaged or cut off");
+      expect(digests()).toEqual(before);
+    });
+
+    it("never writes over recordings, or a result the user added to", async () => {
+      add("laptop.mp4");
+      const options = { inputs: [folder], title: "T", importer: never };
+      await expect(joinRecordings({ ...options, output: folder })).rejects.toThrow("the recordings are there");
+      await expect(joinRecordings({ ...options, output: dirname(folder) })).rejects.toThrow("the recordings are there");
+      await joinRecordings({ ...options, output });
+      writeFileSync(join(output, "my notes.txt"), "keep");
+      await expect(joinRecordings({ ...options, output })).rejects.toThrow("also holds my notes.txt");
+      expect(existsSync(join(folder, "laptop.mp4"))).toBe(true);
+    });
   });
 
   it("mixes in a recording Clipy made, with its own pictures and document", async () => {
