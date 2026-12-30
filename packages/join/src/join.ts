@@ -1,11 +1,11 @@
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, extname, join, resolve } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { readArec } from "./arec.js";
 import { ClipyMissing, type Importer } from "./clipy.js";
 import { findRecordings, RESULT_FILE, withoutCopies, type Unique } from "./files.js";
 import { openVideo, type Video } from "./media.js";
-import { needsPictures, pictureChanges } from "./pictures.js";
-import { offsets, renderJoined } from "./render.js";
+import { needsPictures, pictureChanges, type Pictured } from "./pictures.js";
+import { momentsJson, offsets, renderJoined } from "./render.js";
 import { count } from "./text.js";
 import type { Recording } from "./types.js";
 import { startOf } from "./when.js";
@@ -42,7 +42,18 @@ async function fromVideo(found: Unique, importer: Importer): Promise<{ recording
   const size = statSync(found.path).size;
   const video = await openVideo(found.path);
   const name = basename(found.path);
-  const heard = video.hasSound || found.captions ? await importer(found.path, found.captions) : undefined;
+  let heard: Recording | undefined;
+  let gaps = ["It has no sound, so there is no transcript."];
+  if (video.hasSound || found.captions) {
+    try {
+      heard = await importer(found.path, found.captions);
+      gaps = heard.gaps;
+    } catch (error) {
+      if (error instanceof ClipyMissing) throw error;
+      // Pictures alone are still worth having.
+      gaps = [`Its speech could not be turned into text (${reason(error)}). That does not mean nothing was said. Join again to retry.`];
+    }
+  }
   if (statSync(found.path).size !== size) throw new Error("it changed while it was being read");
   const recording: Recording = {
     title: video.device ?? name.slice(0, -extname(name).length),
@@ -53,8 +64,8 @@ async function fromVideo(found: Unique, importer: Importer): Promise<{ recording
     durationMs: video.durationMs,
     transcript: heard?.transcript ?? [],
     moments: heard?.moments ?? [],
-    gaps: heard?.gaps ?? ["It has no sound, so there is no transcript."],
-    complete: heard?.complete ?? true,
+    gaps,
+    complete: heard ? heard.complete : !video.hasSound && !found.captions,
   };
   return { recording, video };
 }
@@ -97,17 +108,32 @@ function bring(recording: Recording, folder: string, prefix: string): { recordin
   return { recording: { ...recording, moments }, original: `${prefix}/recording.arec` };
 }
 
-function checkOutput(output: string): void {
-  if (!existsSync(output) || existsSync(join(output, RESULT_FILE))) return;
-  if (!statSync(output).isDirectory() || readdirSync(output).length > 0) {
+const RESULT = new Set(["recording.arec", "recording.md", "transcript.json", "moments.json", "recordings", RESULT_FILE]);
+
+/** An earlier result is replaced, so be certain that it is one and holds nothing of the user's. */
+function checkOutput(output: string, inputs: readonly string[]): void {
+  const holds = (folder: string, path: string) => !relative(folder, path).startsWith("..") && !isAbsolute(relative(folder, path));
+  if (inputs.some((input) => holds(real(output), real(resolve(input))))) {
+    throw new Error(`The result cannot go to ${output}, because the recordings are there. Choose another place with --output.`);
+  }
+  if (!existsSync(output)) return;
+  const entries = statSync(output).isDirectory() ? readdirSync(output) : undefined;
+  if (entries?.length === 0) return;
+  if (!entries?.includes(RESULT_FILE)) {
     throw new Error(`${output} already exists and was not made by arec-join. Choose another place with --output.`);
   }
+  const extra = entries.filter((entry) => !RESULT.has(entry) && entry !== ".DS_Store" && entry !== "desktop.ini");
+  if (extra.length) throw new Error(`${output} also holds ${extra.join(", ")}, which would be lost. Move it, or choose another place with --output.`);
+}
+
+function real(path: string): string {
+  return existsSync(path) ? realpathSync(path) : path;
 }
 
 export async function joinRecordings(options: JoinOptions): Promise<JoinResult> {
   const say = options.say ?? (() => undefined);
   const output = resolve(options.output);
-  checkOutput(output);
+  checkOutput(output, options.inputs);
   const { found, skipped } = findRecordings(options.inputs);
   const { kept, copies } = await withoutCopies(found);
   for (const copy of copies) say(`Leaving out ${copy}: it is a copy of another recording`);
@@ -144,11 +170,19 @@ export async function joinRecordings(options: JoinOptions): Promise<JoinResult> 
       let ready = recording;
       if (video && needsPictures(recording.moments)) {
         say(`Choosing pictures from ${recording.origin}`);
-        const pictured = await pictureChanges(video, folder);
+        const pictured: Pictured = await pictureChanges(video, folder).catch((error: unknown) => ({
+          moments: recording.moments.filter((moment) => moment.overview),
+          gaps: [`Pictures of what changed could not be made (${reason(error)}).`],
+        }));
         // Moments without a picture, such as notes, are still worth keeping.
         const others = recording.moments.filter((moment) => !moment.overview);
         const moments = [...pictured.moments, ...others].sort((a, b) => a.tMs - b.tMs);
         ready = { ...recording, moments, gaps: [...recording.gaps, ...pictured.gaps] };
+        if (pictured.readMs !== undefined) {
+          // The file still claims its full length, but the rest is not there.
+          const heardMs = Math.max(0, ...recording.transcript.map((said) => said.endMs));
+          ready = { ...ready, durationMs: Math.max(pictured.readMs, heardMs), complete: false };
+        }
       }
       const brought = bring(ready, folder, prefix);
       recordings.push(brought.recording);
@@ -157,6 +191,7 @@ export async function joinRecordings(options: JoinOptions): Promise<JoinResult> 
     const starts = offsets(recordings);
     const document = renderJoined({ title: options.title, recordings, problems, originals });
     writeFileSync(join(work, "recording.arec"), document);
+    writeFileSync(join(work, "moments.json"), `${momentsJson(recordings)}\n`);
     // Some assistants take only file types they know. The format allows this copy.
     writeFileSync(join(work, "recording.md"), document);
     const segments = recordings.flatMap((recording, index) =>

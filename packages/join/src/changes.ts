@@ -22,6 +22,9 @@ const SETTLED = 2;
 /** During endless motion, such as a playing video, look this often anyway. */
 const RESTLESS = 5 * SAMPLES_PER_SECOND;
 
+/** How many earlier screens a new one is compared with. */
+const REMEMBERED = 60;
+
 export interface Change {
   /** The sample where the new screen first held still. */
   at: number;
@@ -96,7 +99,8 @@ export class Watcher {
   readonly changes: Change[] = [];
   private samples = 0;
   private previous?: Gray;
-  private readonly screens: Gray[] = [];
+  /** The latest screens, with their place in `changes`. All of them would fill the memory in a long recording. */
+  private readonly screens: { index: number; frame: Gray }[] = [];
   private still = 0;
   private movingSince?: number;
 
@@ -118,16 +122,16 @@ export class Watcher {
     const restless = this.movingSince !== undefined && now - this.movingSince >= RESTLESS;
     if (settled) this.movingSince = undefined;
     if (!settled && !restless) return;
-    const changed = content(changedAreas(this.screens[this.screens.length - 1], frame));
+    const changed = content(changedAreas(this.screens[this.screens.length - 1].frame, frame));
     if (changed.length === 0) return;
     if (restless && !settled) this.movingSince = now;
-    const same = this.screens.findIndex((screen) => content(changedAreas(screen, frame)).length === 0);
+    const same = this.screens.find((screen) => content(changedAreas(screen.frame, frame)).length === 0);
     const change = { at: settled ? now - this.still : now, shot: now, area: around(changed) };
-    this.keep(same < 0 ? change : { ...change, sameAs: same }, frame);
+    this.keep(same ? { ...change, sameAs: same.index } : change, frame);
   };
 
   private keep(change: Change, frame: Gray): void {
-    this.changes.push(change);
-    this.screens.push(frame);
+    this.screens.push({ index: this.changes.push(change) - 1, frame });
+    if (this.screens.length > REMEMBERED) this.screens.shift();
   }
 }

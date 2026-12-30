@@ -19,6 +19,9 @@ const CLOCKS: Record<Clock, string> = {
   unknown: "not known",
 };
 
+/** More moments than this are left to `moments.json`. */
+const MOST_INLINE = 60;
+
 /** Where each recording begins on the clock of the joined document. */
 export function offsets(recordings: readonly Recording[]): number[] {
   let at = 0;
@@ -29,9 +32,12 @@ export function offsets(recordings: readonly Recording[]): number[] {
   });
 }
 
+/** A recorder that splits its files can repeat a few seconds. */
+const SPLIT_MS = 10_000;
+
 function overlap(earlier: Recording, later: Recording): boolean {
   if ([earlier, later].some(({ clock }) => clock === "unknown" || clock === "file")) return false;
-  return later.startedAt.getTime() < earlier.startedAt.getTime() + earlier.durationMs;
+  return later.startedAt.getTime() < earlier.startedAt.getTime() + earlier.durationMs - SPLIT_MS;
 }
 
 const known = (recording: Recording) => recording.clock !== "unknown" && !Number.isNaN(recording.startedAt.getTime());
@@ -39,7 +45,8 @@ const known = (recording: Recording) => recording.clock !== "unknown" && !Number
 function gapBetween(earlier: Recording, later: Recording): string {
   if (!known(earlier) || !known(later)) return "";
   const ms = later.startedAt.getTime() - earlier.startedAt.getTime() - earlier.durationMs;
-  if (ms < 0) return overlap(earlier, later) ? "overlaps the one before" : "";
+  if (overlap(earlier, later)) return "overlaps the one before";
+  if (ms < -SPLIT_MS) return "";
   const minutes = Math.round(ms / 60_000);
   if (minutes < 1) return "right after the one before";
   if (minutes < 60) return `${count(minutes, "minute")} after the one before`;
@@ -47,11 +54,36 @@ function gapBetween(earlier: Recording, later: Recording): string {
   return hours < 48 ? `${count(hours, "hour")} after the one before` : `${count(Math.round(hours / 24), "day")} after the one before`;
 }
 
-function momentLines(moment: Moment, time: string): string[] {
-  const lines = [`- [${time}] ${inline(moment.caption)}${moment.source ? ` (${inline(moment.source)})` : ""}`];
+/** Any time in it is on the clock of the joined document. */
+function captionOf(moment: Moment, start: number): string {
+  const caption = inline(moment.caption) || "Moment";
+  return moment.sameAsMs === undefined ? caption : `${caption}, from ${clockTime(start + moment.sameAsMs)}`;
+}
+
+function momentLines(moment: Moment, time: string, caption: string): string[] {
+  const lines = [`- [${time}] ${caption}${moment.source ? ` (${inline(moment.source)})` : ""}`];
   if (moment.crop) lines.push(`  ![Close-up at ${time}](${moment.crop}) Whole screen: ${moment.frame ?? "not saved"}`);
   else if (moment.frame) lines.push(`  ![Screen at ${time}](${moment.frame})`);
   return lines;
+}
+
+/** The moments as data, for tools. One on each line. */
+export function momentsJson(recordings: readonly Recording[]): string {
+  const starts = offsets(recordings);
+  const moments = recordings.flatMap((recording, index) =>
+    recording.moments.map((moment) => ({
+      t_ms: Math.round(starts[index] + moment.tMs),
+      caption: captionOf(moment, starts[index]),
+      ...(moment.frame ? { frame_url: moment.frame } : {}),
+      ...(moment.crop ? { crop_url: moment.crop } : {}),
+      ...(moment.source ? { source: moment.source } : {}),
+      ...(moment.overview ? { overview: true } : {}),
+      ...(moment.x !== undefined ? { x: moment.x, y: moment.y } : {}),
+      recording: index + 1,
+      recording_t_ms: Math.round(moment.tMs),
+    })),
+  );
+  return moments.length ? `[\n${moments.map((moment) => JSON.stringify(moment)).join(",\n")}\n]` : "[]";
 }
 
 export function renderJoined({ title, recordings, problems, originals }: Joined): string {
@@ -105,19 +137,6 @@ export function renderJoined({ title, recordings, problems, originals }: Joined)
   }
   say("- Pictures are samples. What happened between them may not be shown.", "");
 
-  const moments = recordings.flatMap((recording, index) =>
-    recording.moments.map((moment) => ({
-      t_ms: Math.round(starts[index] + moment.tMs),
-      caption: inline(moment.caption) || "Moment",
-      ...(moment.frame ? { frame_url: moment.frame } : {}),
-      ...(moment.crop ? { crop_url: moment.crop } : {}),
-      ...(moment.source ? { source: moment.source } : {}),
-      ...(moment.overview ? { overview: true } : {}),
-      ...(moment.x !== undefined ? { x: moment.x, y: moment.y } : {}),
-      recording: index + 1,
-      recording_t_ms: Math.round(moment.tMs),
-    })),
-  );
   say("## Transcript", "");
   if (!recordings.some((recording) => recording.transcript.length)) say("No speech was recognized. See Capture gaps above.", "");
   recordings.forEach((recording, index) => {
@@ -125,15 +144,17 @@ export function renderJoined({ title, recordings, problems, originals }: Joined)
     const time = (ms: number) => clockTime(starts[index] + ms);
     const lines = [
       // A screen is shown before what was said about it.
-      ...recording.moments.map((moment) => ({ at: moment.tMs, lines: momentLines(moment, time(moment.tMs)) })),
+      ...recording.moments.map((moment) => ({ at: moment.tMs, lines: momentLines(moment, time(moment.tMs), captionOf(moment, starts[index])) })),
       ...recording.transcript.map((said) => ({ at: said.startMs, lines: [`> [${time(said.startMs)}] ${inline(said.text)}`] })),
     ].sort((a, b) => a.at - b.at);
     if (lines.length === 0) say("Nothing was said and no picture was saved.", "");
     for (const entry of lines) say(...entry.lines, "");
   });
 
-  // For tools. An assistant has already read all of this above.
-  say("## Key moments", "", "The same moments as data:", "");
-  say("```json", moments.length ? `[\n${moments.map((moment) => JSON.stringify(moment)).join(",\n")}\n]` : "[]", "```");
+  // An assistant has already read all of this above, so a long recording keeps it in its own file.
+  const momentCount = recordings.reduce((sum, recording) => sum + recording.moments.length, 0);
+  say("## Key moments", "");
+  if (momentCount > MOST_INLINE) say("All moments are in the transcript above. The same moments as data, for tools: [moments.json](moments.json)");
+  else say("The same moments as data:", "", "```json", momentsJson(recordings), "```");
   return `${out.join("\n")}\n`;
 }

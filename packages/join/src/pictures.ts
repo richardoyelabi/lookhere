@@ -1,5 +1,5 @@
 /** Choose and save pictures for a recording that has only evenly spaced ones, such as a phone video. */
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { SAMPLES_PER_SECOND, WATCH_SIDE, Watcher, type Change } from "./changes.js";
 import { savePicture, watch, type Area, type Gray, type Video } from "./media.js";
@@ -56,21 +56,33 @@ export function closeUp(area: Area, small: { width: number; height: number }, vi
 export interface Pictured {
   moments: Moment[];
   gaps: string[];
+  /** How much could be read, when the video is damaged or cut off. */
+  readMs?: number;
 }
 
 /** Pictures go to `folder/frames`. */
 export async function pictureChanges(video: Video, folder: string): Promise<Pictured> {
   const watcher = new Watcher();
   let small: Gray | undefined;
+  const gaps: string[] = [];
+  let samples = 0;
   await watch(video, SAMPLES_PER_SECOND, WATCH_SIDE, (frame) => {
     small ??= frame;
+    samples += 1;
     watcher.see(frame);
+  }).catch((error: unknown) => {
+    if (samples === 0) throw error;
   });
-  if (!small) return { moments: [], gaps: ["No picture could be read from the video."] };
+  if (!small) throw new Error("no picture could be read from the video");
+  const readMs = (samples * 1000) / SAMPLES_PER_SECOND;
+  const damaged = readMs < video.durationMs - 5000;
+  if (damaged) gaps.push(`The video is damaged or cut off: its picture could only be read up to ${clockTime(readMs)}.`);
   const screen = small;
   mkdirSync(join(folder, "frames"), { recursive: true });
   const ms = (samples: number) => Math.min(Math.round((samples * 1000) / SAMPLES_PER_SECOND), video.durationMs);
-  const chosen = limit(watcher.changes, video.durationMs);
+  // A screen that changed again at once was never really seen.
+  const seen = watcher.changes.filter((change, index, all) => all[index + 1]?.at !== change.at);
+  const chosen = limit(seen, video.durationMs);
   const files = new Map<Change, string>();
   const moments: Moment[] = [];
   const cuts: (() => Promise<void>)[] = [];
@@ -81,7 +93,7 @@ export async function pictureChanges(video: Video, folder: string): Promise<Pict
     const again = earlier && files.get(earlier);
     if (earlier && again) {
       files.set(change, again);
-      moments.push({ tMs, caption: `Back to the screen shown at ${clockTime(ms(earlier.at))}`, frame: again });
+      moments.push({ tMs, caption: "Back to an earlier screen", sameAsMs: ms(earlier.at), frame: again });
       continue;
     }
     const name = `frames/${String(tMs).padStart(9, "0")}`;
@@ -98,13 +110,20 @@ export async function pictureChanges(video: Video, folder: string): Promise<Pict
     }
     moments.push(moment);
   }
+  let failed = 0;
   await Promise.all(
     Array.from({ length: AT_ONCE }, async () => {
-      for (let cut = cuts.shift(); cut; cut = cuts.shift()) await cut();
+      for (let cut = cuts.shift(); cut; cut = cuts.shift()) await cut().catch(() => (failed += 1));
     }),
   );
-  const left = watcher.changes.length - chosen.length;
-  return { moments, gaps: left ? [`${count(left, "more screen change")} had no room for a picture.`] : [] };
+  if (failed) gaps.push(`${count(failed, "picture")} could not be saved.`);
+  for (const moment of moments) {
+    if (moment.crop && !existsSync(join(folder, moment.crop))) delete moment.crop;
+    if (moment.frame && !existsSync(join(folder, moment.frame))) delete moment.frame;
+  }
+  const left = seen.length - chosen.length;
+  if (left) gaps.push(`${count(left, "more screen change")} had no room for a picture.`);
+  return { moments, gaps, ...(damaged ? { readMs } : {}) };
 }
 
 /**

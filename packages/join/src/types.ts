@@ -14,6 +14,8 @@ export interface Moment {
   crop?: string;
   /** Clipy's evidence kind: click, flare, deixis and so on. */
   source?: string;
+  /** The screen looks as it did at this earlier time, on the same clock. */
+  sameAsMs?: number;
   /** An evenly spaced sample, not a chosen moment. */
   overview?: boolean;
   x?: number;

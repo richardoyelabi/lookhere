@@ -18,6 +18,7 @@ It is a separate program that works with [Clipy](https://github.com/clipy-record
 - **Puts them in the order they were made**, using the time in the file name, in the video or from the recorder. The document says which was used. `--keep-order` uses your order instead.
 - **Chooses pictures of what changed on screen**, down to a short message in a corner, when a recording has only evenly spaced ones.
 - **Says what is missing.** A file that is still syncing or cannot be read is named in the document, and the rest is joined.
+- **Never changes your recordings.** It only reads them, and refuses to write a result where they are. A recording that a crash cut off is joined as far as it can be read.
 - **Leaves out copies**, such as `clip (1).mp4`.
 
 Videos recorded at the same time are shown one after the other, not lined up to the second.
