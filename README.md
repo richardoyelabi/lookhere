@@ -24,6 +24,8 @@ The first run downloads two models, about 84 MB together, for reading speech and
 
 **Recordings from several devices** can join up through your own Google Drive. See [Join recordings through Google Drive](docs/google-drive.md).
 
+**Working with [Clipy](https://github.com/clipy-recorder/clipy)?** [arec-join](packages/join/README.md) joins its recordings with videos from your phone.
+
 **Check a bundle before you share it.** Card numbers, passwords, tokens and API keys that Lookhere recognizes are hidden in text and pictures, but it can miss some.
 
 ## How it works
