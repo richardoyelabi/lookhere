@@ -1,0 +1,46 @@
+{
+  "bundleVersion": 1,
+  "arecVersion": "1.4",
+  "title": "recording.mp4",
+  "source": {
+    "kind": "local",
+    "contentHash": "b21e2446a71d62c508561cb73370d983e39f4073830a475194aa62a402186ff9",
+    "fileName": "recording.mp4"
+  },
+  "durationMs": 110000,
+  "profile": "visual",
+  "compiler": {
+    "name": "@clipy/cli",
+    "version": "0.30.0"
+  },
+  "transcript": {
+    "source": "user_file",
+    "segmentCount": 6
+  },
+  "sufficiency": {
+    "overallScore": 1,
+    "recommendedProfile": "transcript",
+    "windows": [
+      {
+        "startMs": 0,
+        "endMs": 300000,
+        "score": 1,
+        "deicticCount": 0,
+        "valueTokenCount": 0,
+        "signals": []
+      }
+    ],
+    "gaps": []
+  },
+  "createdAt": "2026-12-30T09:56:41.803Z",
+  "frames": [
+    {
+      "timestampMs": 1000,
+      "file": "000000.webp",
+      "sha256": "f5b43c3796df2af7daad64d82472fa0078e9a9ed1915095e7db05c47b103b87a",
+      "width": 1170,
+      "height": 2532,
+      "caption": "How the video opens, before the picture first changes"
+    }
+  ]
+}

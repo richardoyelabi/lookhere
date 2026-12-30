@@ -1,0 +1,39 @@
+<!-- arec
+spec_version: 1.4
+profile: recording
+-->
+
+# Screen recording
+
+## Metadata
+
+- Status: Complete
+- Created: 2026-11-29T09:29:02.411Z
+- Duration: 30000 ms (00:00:30.000)
+- Source: screen capture
+
+## Capture gaps
+
+- The recording has no audio track, so there is no spoken transcript.
+- Spoken references were not selected: no model provider is configured.
+- No general visual analysis and no browser diagnostics.
+
+## Key moments
+
+```json
+[
+  {
+    "t_ms": 12961,
+    "frame_at_ms": 12961,
+    "caption": "Clicks here (no narration at this moment)",
+    "frame_url": "frames/000000012961.jpg",
+    "x": 0.1542,
+    "y": 0.4565,
+    "source": "click"
+  }
+]
+```
+
+## Transcript
+
+No transcript segments. See Capture gaps above.

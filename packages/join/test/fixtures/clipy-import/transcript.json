@@ -1,0 +1,36 @@
+{
+  "source": "user_file",
+  "segments": [
+    {
+      "startMs": 1000,
+      "endMs": 4960,
+      "text": "Okay so this is the app on my phone, same account."
+    },
+    {
+      "startMs": 11000,
+      "endMs": 14600,
+      "text": "It asks about notifications every single time I open it."
+    },
+    {
+      "startMs": 21000,
+      "endMs": 27840,
+      "text": "And here's the basket. It's empty of the discount, look, no code, and only two of my three things."
+    },
+    {
+      "startMs": 45000,
+      "endMs": 47880,
+      "text": "If I scroll down there's a checkout button."
+    },
+    {
+      "startMs": 57000,
+      "endMs": 60960,
+      "text": "I tap it and it says try again later. Nothing else."
+    },
+    {
+      "startMs": 81000,
+      "endMs": 85680,
+      "text": "And now it thinks I'm offline, which I'm not. That's the whole story."
+    }
+  ],
+  "plaintext": "Okay so this is the app on my phone, same account. It asks about notifications every single time I open it. And here's the basket. It's empty of the discount, look, no code, and only two of my three things. If I scroll down there's a checkout button. I tap it and it says try again later. Nothing else. And now it thinks I'm offline, which I'm not. That's the whole story."
+}

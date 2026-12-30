@@ -1,0 +1,72 @@
+<!-- arec
+spec_version: 1.4
+profile: imported-context
+-->
+
+# recording.mp4
+
+## Metadata
+
+- Format: AREC (Agent Recording)
+- Spec version: 1.4
+- Source: local file `recording.mp4` (sha256 b21e2446a71d)
+- Content hash: b21e2446a71d62c508561cb73370d983e39f4073830a475194aa62a402186ff9
+- Duration: 01:50
+- Profile: visual
+- Transcript: a caption file supplied by the user · 6 segments
+- Compiler: @clipy/cli 0.30.0
+- Compiled: 2026-12-30T09:56:41.803Z
+
+## How to use this bundle
+
+- `recording.arec` (this file) is the canonical document; `recording.md` is a byte-identical compatibility copy; `manifest.json` carries provenance and hashes; `transcript.json` has the raw timestamped segments.
+- `frames/` holds 5 viewable images sampled from the video. Open them when the transcript alone does not answer the question.
+- A deterministic classifier scored how well the transcript stands alone: 1.00 overall, recommended profile `transcript`. Timestamps where the transcript is blind are listed under "Visual gaps" — treat those moments as unknown rather than guessing.
+
+## Capture gaps
+
+- Frames are samples of the video, not every moment. What happened on screen between them was not captured.
+- No pointer, click or browser evidence: an imported video carries none.
+
+## Frames
+
+- [00:01] `frames/000000.webp` — How the video opens, before the picture first changes
+- [00:10] `frames/000001.webp` — The picture changed here
+- [00:20] `frames/000002.webp` — The picture changed here
+- [00:44] `frames/000003.webp` — The picture changed here
+- [01:20] `frames/000004.webp` — The picture changed here
+
+## Transcript
+
+### 00:01
+
+[00:01] How the video opens, before the picture first changes
+
+![frame at 00:01](frames/000000.webp)
+
+[00:01] Okay so this is the app on my phone, same account.
+
+[00:10] The picture changed here
+
+![frame at 00:10](frames/000001.webp)
+
+[00:11] It asks about notifications every single time I open it.
+
+[00:20] The picture changed here
+
+![frame at 00:20](frames/000002.webp)
+
+[00:21] And here's the basket. It's empty of the discount, look, no code, and only two of my three things.
+
+[00:44] The picture changed here
+
+![frame at 00:44](frames/000003.webp)
+
+[00:45] If I scroll down there's a checkout button.
+[00:57] I tap it and it says try again later. Nothing else.
+
+[01:20] The picture changed here
+
+![frame at 01:20](frames/000004.webp)
+
+[01:21] And now it thinks I'm offline, which I'm not. That's the whole story.
